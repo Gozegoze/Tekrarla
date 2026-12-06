@@ -1,0 +1,1 @@
+ALTER TABLE public.recordings ADD CONSTRAINT recordings_card_recorder_key UNIQUE (card_id, recorder_name);

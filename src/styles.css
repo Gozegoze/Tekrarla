@@ -1,0 +1,980 @@
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * - Keep every @import in this top block, above @theme and the rest of the file. Install an
+ *   npm package before @importing its CSS. Never @import a remote URL (web fonts, CDN CSS): the
+ *   build resolves @import from the filesystem. Load those with a <link> in the head() of
+ *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
+ */
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design system definition.
+ *
+ * The design lives in this file: oklch color tokens on the shadcn variables
+ * (--background, --foreground, --primary, --secondary, --muted, --accent, ...) plus
+ * new tokens as needed, font tokens, and custom styles and animations.
+ *
+ * The @theme inline block maps CSS custom properties to Tailwind utility
+ * classes (e.g. --color-primary -> bg-primary, text-primary).
+ *
+ * The :root and .dark blocks define the actual color values using oklch.
+ * All colors MUST use oklch format.
+ *
+ * To add a new semantic color:
+ * 1. Add the variable to :root (light value) and .dark (dark value)
+ * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-band: var(--band);
+  --color-band-foreground: var(--band-foreground);
+  --color-ok: var(--ok);
+  --color-record: var(--record);
+  --font-sans: "Baloo 2", ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+}
+
+/*
+ * Tekrarla ! palette: warm Turkish red page, cream paper, sunny yellow accent, dark brown ink.
+ * Night colours follow the device setting (prefers-color-scheme), there is no .dark class.
+ */
+:root {
+  color-scheme: light;
+  --radius: 1.25rem;
+  --ink: oklch(0.223 0.036 14.6); /* #2a1416 */
+  --paper: oklch(0.981 0.018 81.3); /* #fff8ec */
+  --background: oklch(0.604 0.205 24.2); /* #e2393f */
+  --foreground: var(--paper);
+  --card: var(--paper);
+  --card-foreground: var(--ink);
+  --popover: var(--paper);
+  --popover-foreground: var(--ink);
+  --primary: oklch(0.859 0.158 85.8); /* #ffc83d */
+  --primary-foreground: var(--ink);
+  --secondary: oklch(0.537 0.185 24.2);
+  --secondary-foreground: var(--paper);
+  --muted: oklch(0.537 0.185 24.2);
+  --muted-foreground: var(--paper);
+  --accent: oklch(0.859 0.158 85.8);
+  --accent-foreground: var(--ink);
+  --destructive: oklch(0.39 0.125 21.7);
+  --destructive-foreground: var(--paper);
+  --border: oklch(0.981 0.018 81.3 / 45%);
+  --input: oklch(0.981 0.018 81.3 / 45%);
+  --ring: oklch(0.859 0.158 85.8);
+  --band: var(--paper);
+  --band-foreground: var(--ink);
+
+  /* Pictures always sit on a light disc so the illustrations read the same day and night. */
+  --art-disc: var(--paper);
+  --art-ink: oklch(0.223 0.036 14.6);
+  --art-shine: oklch(1 0 0 / 55%);
+  --ball-1: oklch(0.604 0.205 24.2);
+  --ball-2: oklch(0.859 0.158 85.8);
+  --ball-3: oklch(0.72 0.1 195);
+
+  /* One pastel per category. */
+  --tone-ink: var(--ink);
+  --tone-ailem: oklch(0.92 0.085 75);
+  --tone-aile: oklch(0.9 0.06 20);
+  --tone-hayvanlar: oklch(0.91 0.08 140);
+  --tone-yemek: oklch(0.93 0.09 92);
+  --tone-vucut: oklch(0.9 0.06 345);
+  --tone-evde: oklch(0.9 0.055 230);
+  --tone-renkler: oklch(0.9 0.06 300);
+  --tone-sozler: oklch(0.91 0.065 185);
+  --tone-cumleler: oklch(0.91 0.075 60);
+  --tone-cumle: oklch(0.95 0.03 95);
+
+  /* Phrase game: one colour per sentence frame, for the word ending. */
+  --frame-acc: #d23a20;
+  --frame-bak: #1f6fd1;
+  --frame-gidelim: #0f8a6a;
+  --frame-kedi: #b45309;
+  --frame-geldik: #7a3fc4;
+  --frame-oynayalim: #c2185b;
+  --frame-benim: #2e7d32;
+  --ok: oklch(0.6 0.16 150);
+  --wait: oklch(0.68 0.17 55);
+  --record: oklch(0.58 0.22 27);
+
+  --chart-1: var(--ball-1);
+  --chart-2: var(--ball-2);
+  --chart-3: var(--ball-3);
+  --chart-4: var(--tone-hayvanlar);
+  --chart-5: var(--tone-evde);
+  --sidebar: var(--paper);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--ink);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: oklch(0.929 0.032 81);
+    --background: oklch(0.223 0.048 17.5);
+    --secondary: oklch(0.3 0.07 19);
+    --muted: oklch(0.3 0.07 19);
+    --band: oklch(0.271 0.045 16.1);
+    --band-foreground: var(--paper);
+    --art-disc: oklch(0.9 0.035 81);
+    --tone-ink: var(--paper);
+    --tone-ailem: oklch(0.42 0.085 70);
+    --tone-aile: oklch(0.4 0.09 20);
+    --tone-hayvanlar: oklch(0.4 0.07 140);
+    --tone-yemek: oklch(0.42 0.07 85);
+    --tone-vucut: oklch(0.4 0.08 345);
+    --tone-evde: oklch(0.4 0.07 235);
+    --tone-renkler: oklch(0.4 0.08 300);
+    --tone-sozler: oklch(0.4 0.06 190);
+    --tone-cumleler: oklch(0.42 0.08 55);
+    --tone-cumle: oklch(0.36 0.03 80);
+    /* Same hues, lighter, so the endings stay readable on night cards. */
+    --frame-acc: oklch(0.78 0.15 35);
+    --frame-bak: oklch(0.78 0.12 255);
+    --frame-gidelim: oklch(0.8 0.13 170);
+    --frame-kedi: oklch(0.8 0.13 65);
+    --frame-geldik: oklch(0.78 0.13 300);
+    --frame-oynayalim: oklch(0.78 0.14 355);
+    --frame-benim: oklch(0.8 0.15 145);
+  }
+}
+
+[data-tone="ailem"] {
+  --tone: var(--tone-ailem);
+}
+[data-tone="aile"] {
+  --tone: var(--tone-aile);
+}
+[data-tone="hayvanlar"] {
+  --tone: var(--tone-hayvanlar);
+}
+[data-tone="yemek"] {
+  --tone: var(--tone-yemek);
+}
+[data-tone="vucut"] {
+  --tone: var(--tone-vucut);
+}
+[data-tone="evde"] {
+  --tone: var(--tone-evde);
+}
+[data-tone="renkler"] {
+  --tone: var(--tone-renkler);
+}
+[data-tone="sozler"] {
+  --tone: var(--tone-sozler);
+}
+[data-tone="cumleler"] {
+  --tone: var(--tone-cumleler);
+}
+[data-tone="cumle"] {
+  --tone: var(--tone-cumle);
+}
+
+[data-frame="acc"] {
+  --frame: var(--frame-acc);
+}
+[data-frame="bak"] {
+  --frame: var(--frame-bak);
+}
+[data-frame="gidelim"] {
+  --frame: var(--frame-gidelim);
+}
+[data-frame="kedi"] {
+  --frame: var(--frame-kedi);
+}
+[data-frame="geldik"] {
+  --frame: var(--frame-geldik);
+}
+[data-frame="oynayalim"] {
+  --frame: var(--frame-oynayalim);
+}
+[data-frame="benim"] {
+  --frame: var(--frame-benim);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    overscroll-behavior-y: none;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 4px solid var(--ring);
+    outline-offset: 3px;
+  }
+}
+
+/* ---------- Word card ---------- */
+.word-card {
+  position: relative;
+  container-type: inline-size;
+  --word-max: 3rem;
+  display: flex;
+  width: 100%;
+  min-width: 150px;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.75rem 1rem;
+  border-radius: 1.75rem;
+  background: var(--tone, var(--paper));
+  color: var(--tone-ink);
+  text-align: center;
+  user-select: none;
+  box-shadow: 0 7px 0 color-mix(in oklab, var(--tone, var(--paper)) 62%, var(--art-ink));
+  transition: box-shadow 0.2s ease;
+}
+.word-card[data-speaking] {
+  box-shadow:
+    0 0 0 6px var(--accent),
+    0 0 42px 10px color-mix(in oklab, var(--accent) 75%, transparent);
+  animation: card-glow 1.1s ease-in-out infinite alternate;
+}
+@keyframes card-glow {
+  to {
+    box-shadow:
+      0 0 0 9px var(--accent),
+      0 0 60px 18px color-mix(in oklab, var(--accent) 85%, transparent);
+  }
+}
+.word-card-giant {
+  --word-max: 5.5rem;
+  width: min(100%, 34rem, 62dvh);
+  border-radius: 2.5rem;
+  padding: 1.25rem 1.25rem 1.5rem;
+}
+
+.card-art {
+  container-type: inline-size;
+  display: flex;
+  width: 100%;
+  aspect-ratio: 1;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: var(--art-disc);
+  pointer-events: none;
+}
+/* Family cards: a real photo, round, filling the disc. */
+.card-photo {
+  width: 94%;
+  height: 94%;
+  border-radius: 9999px;
+  object-fit: cover;
+}
+.card-emoji {
+  font-size: 52cqi;
+  line-height: 1;
+}
+.card-word {
+  display: block;
+  font-weight: 800;
+  line-height: 1.05;
+  font-size: clamp(1.2rem, min(20cqi, calc(145cqi / var(--chars, 6))), var(--word-max));
+  overflow-wrap: anywhere;
+}
+.card-word-phrase {
+  font-size: clamp(1.05rem, 11cqi, calc(var(--word-max) * 0.62));
+  line-height: 1.12;
+  text-wrap: balance;
+  overflow-wrap: normal;
+}
+.card-sound {
+  margin-top: 0.3rem;
+  padding: 0.05rem 0.7rem;
+  border-radius: 9999px;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-weight: 700;
+  font-size: clamp(0.95rem, 8.5cqi, 1.9rem);
+  line-height: 1.35;
+}
+.card-fr {
+  margin-top: 0.25rem;
+  font-weight: 500;
+  line-height: 1.15;
+  font-size: clamp(0.9rem, 7.5cqi, 1.6rem);
+  opacity: 0.82;
+  text-wrap: balance;
+}
+
+/* Parent info only: this card plays a real recorded voice. */
+.card-recorded-dot {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--tone-ink);
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* Parent info only: whose voice the card just played. */
+.card-voice-label {
+  position: absolute;
+  top: 0.4rem;
+  left: 0.6rem;
+  max-width: 60%;
+  overflow: hidden;
+  padding: 0.1rem 0.5rem;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--tone-ink) 14%, transparent);
+  color: var(--tone-ink);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ---------- Phrase game ---------- */
+.card-ending {
+  color: var(--frame);
+  text-decoration: underline;
+  text-decoration-color: var(--frame);
+  text-decoration-thickness: 0.14em;
+  text-underline-offset: 0.14em;
+}
+.card-sentence {
+  margin-top: 0.55rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-size: clamp(1rem, 9cqi, 2rem);
+  text-wrap: balance;
+}
+.frame-button {
+  display: flex;
+  min-height: 56px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.15rem;
+  padding: 0.5rem 1rem;
+  border-radius: 1.1rem;
+  border: 3px solid transparent;
+  background: color-mix(in oklab, var(--paper) 80%, var(--background));
+  color: var(--ink);
+  text-align: left;
+}
+.frame-button[aria-pressed="true"] {
+  background: var(--paper);
+  border-color: var(--accent);
+  box-shadow: 0 5px 0 color-mix(in oklab, var(--accent) 60%, var(--art-ink));
+}
+.frame-blank {
+  display: inline-block;
+  width: 1.6em;
+  height: 0.28em;
+  margin: 0 0.12em;
+  border-radius: 9999px;
+  vertical-align: baseline;
+  background: var(--frame);
+}
+
+/* ---------- Parent controls ---------- */
+.toggle {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 1rem;
+  border: 2px solid var(--border);
+  border-radius: 9999px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.toggle[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+/* FR / TR switch of the parent interface. */
+.lang-switch {
+  display: inline-flex;
+  overflow: hidden;
+  border: 2px solid var(--border);
+  border-radius: 9999px;
+  background: var(--secondary);
+}
+.lang-switch > button {
+  min-width: 48px;
+  min-height: 40px;
+  padding: 0 0.8rem;
+  color: var(--secondary-foreground);
+  font-size: 1rem;
+  font-weight: 800;
+}
+.lang-switch > button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.lang-switch > button:focus-visible {
+  outline-offset: -3px;
+}
+
+.pill-row {
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.pill {
+  display: inline-flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 1.1rem 0.3rem 0.35rem;
+  border-radius: 9999px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 1.125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  scroll-snap-align: center;
+}
+.pill[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--ink);
+}
+.pill-icon {
+  display: block;
+  width: 2.75rem;
+  flex-shrink: 0;
+}
+.pill:focus-visible {
+  outline-offset: -4px;
+}
+
+.big-button {
+  display: inline-flex;
+  min-height: 72px;
+  flex: 1 1 10rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: 9999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1.6rem;
+  font-weight: 800;
+  box-shadow: 0 6px 0 color-mix(in oklab, var(--paper) 55%, var(--art-ink));
+}
+.big-button-accent {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  box-shadow: 0 6px 0 color-mix(in oklab, var(--accent) 60%, var(--art-ink));
+}
+
+.lock-button {
+  position: relative;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--paper) 30%, transparent);
+  color: var(--paper);
+  touch-action: none;
+  user-select: none;
+}
+.lock-ring {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.lock-ring circle {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+.lock-button[data-holding] .lock-ring circle {
+  animation: lock-fill 2s linear forwards;
+}
+@keyframes lock-fill {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word-card[data-speaking] {
+    animation: none;
+  }
+  .word-card {
+    transition: none;
+  }
+}
+
+/* Night mode: the frame buttons turn dark, so the lighter frame colours stay readable. */
+@media (prefers-color-scheme: dark) {
+  .frame-button {
+    background: var(--secondary);
+    color: var(--paper);
+  }
+  .frame-button[aria-pressed="true"] {
+    background: var(--band);
+  }
+}
+
+/* ---------- Recording page (for a grandparent: big, calm, one thing at a time) ---------- */
+.recorder-page {
+  min-height: 100dvh;
+  background: var(--paper);
+  color: var(--ink);
+}
+.recorder-art {
+  width: min(52vw, 26dvh, 15rem);
+}
+.recorder-art .card-art {
+  background: color-mix(in oklab, var(--accent) 28%, var(--paper));
+}
+.recorder-prompt {
+  font-weight: 800;
+  line-height: 1.12;
+  font-size: clamp(2.25rem, 9.5vw, 3.5rem);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.recorder-progress {
+  display: block;
+  width: 100%;
+  height: 14px;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--ink) 14%, transparent);
+}
+.recorder-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--ok);
+  transition: width 0.4s ease;
+}
+.recorder-banner {
+  margin-top: 0.75rem;
+  padding: 0.6rem 1rem;
+  border-radius: 1rem;
+  background: color-mix(in oklab, var(--accent) 55%, var(--paper));
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.record-button {
+  display: flex;
+  width: 11.5rem;
+  height: 11.5rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 1rem;
+  border-radius: 9999px;
+  background: var(--record);
+  color: oklch(1 0 0);
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+  text-wrap: balance;
+  box-shadow: 0 8px 0 color-mix(in oklab, var(--record) 62%, var(--art-ink));
+}
+.record-button[data-listening] {
+  animation: record-pulse 1.1s ease-in-out infinite;
+}
+@keyframes record-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--record) 55%, transparent);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 26px color-mix(in oklab, var(--record) 0%, transparent);
+    transform: scale(1.06);
+  }
+}
+.recorder-button {
+  display: inline-flex;
+  min-height: 72px;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 2rem;
+  border-radius: 1.5rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.recorder-button-huge {
+  min-height: 92px;
+  width: 100%;
+  font-size: 2rem;
+}
+.recorder-button-ok {
+  background: var(--ok);
+  color: oklch(1 0 0);
+  box-shadow: 0 7px 0 color-mix(in oklab, var(--ok) 62%, var(--art-ink));
+}
+.recorder-button-quiet {
+  border: 4px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+}
+.recorder-input {
+  width: 100%;
+  min-height: 76px;
+  padding: 0.5rem 1.25rem;
+  border: 4px solid var(--ink);
+  border-radius: 1.5rem;
+  background: oklch(1 0 0);
+  color: var(--ink);
+  font-size: 2rem;
+  font-weight: 700;
+}
+.recorder-check {
+  display: grid;
+  width: 9.5rem;
+  height: 9.5rem;
+  place-items: center;
+  border-radius: 9999px;
+  background: var(--ok);
+  color: oklch(1 0 0);
+  animation: check-pop 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+@keyframes check-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+.recorder-link {
+  min-height: 44px;
+  padding: 0.25rem 0.75rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.recorder-arrow {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  place-items: center;
+  border: 3px solid var(--ink);
+  border-radius: 9999px;
+}
+.recorder-arrow:disabled {
+  opacity: 0.25;
+}
+.recorder-button-small {
+  min-height: 52px;
+  padding: 0.4rem 1.4rem;
+  font-size: 1.25rem;
+}
+/* One card in the list of all cards: picture, Turkish text, green check when recorded. */
+.recorder-row {
+  display: grid;
+  width: 100%;
+  min-height: 84px;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 1.25rem;
+  background: oklch(1 0 0);
+  color: var(--ink);
+  box-shadow: 0 3px 0 color-mix(in oklab, var(--ink) 18%, transparent);
+}
+.recorder-row-art {
+  width: 64px;
+  height: 64px;
+}
+.recorder-row-art .card-art {
+  width: 100%;
+}
+.recorder-row-check {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: 9999px;
+  background: var(--ok);
+  color: oklch(1 0 0);
+}
+/* Still on the phone, not on the server yet. */
+.recorder-row-wait {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: 9999px;
+  background: var(--wait);
+  color: oklch(1 0 0);
+}
+.recorder-send {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+  padding: 0.8rem 1rem;
+  border-radius: 1.25rem;
+  background: color-mix(in oklab, var(--wait) 22%, var(--paper));
+  border: 3px solid var(--wait);
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.recorder-send-done {
+  padding: 0.35rem 1rem;
+  font-size: 1.1rem;
+  border-width: 2px;
+  background: color-mix(in oklab, var(--ok) 18%, var(--paper));
+  border-color: var(--ok);
+}
+/* Words added since this person's last recording. */
+.recorder-new {
+  width: 100%;
+  margin-bottom: 0.75rem;
+  padding: 0.5rem 1rem;
+  border-radius: 1.25rem;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.recorder-row-new {
+  display: block;
+  width: fit-content;
+  margin-bottom: 0.2rem;
+  padding: 0.05rem 0.6rem;
+  border-radius: 9999px;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.recorder-page :focus-visible {
+  outline-color: var(--ink);
+}
+
+/* ---------- Parent screen "Voix enregistrées" ---------- */
+.voices-panel {
+  padding: 1rem 1.1rem;
+  border-radius: 1.5rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+.voices-summary {
+  display: grid;
+  min-height: 44px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  cursor: pointer;
+  list-style: none;
+}
+.voices-summary::-webkit-details-marker {
+  display: none;
+}
+.voices-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.25rem 1rem;
+  border: 3px solid var(--ink);
+  border-radius: 1rem;
+  background: oklch(1 0 0);
+  color: var(--ink);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.voices-action {
+  display: inline-grid;
+  min-width: 44px;
+  min-height: 44px;
+  place-items: center;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--ink) 12%, transparent);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 800;
+}
+.voices-choice {
+  min-height: 48px;
+  padding: 0.3rem 1.1rem;
+  border: 3px solid color-mix(in oklab, var(--ink) 25%, transparent);
+  border-radius: 9999px;
+  color: var(--ink);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+.voices-choice[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.voices-action-danger {
+  background: var(--destructive);
+  color: var(--destructive-foreground);
+}
+.voices-panel :focus-visible {
+  outline-color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .record-button[data-listening],
+  .recorder-check {
+    animation: none;
+  }
+}
+
+/* Parent screen: added words, family message, activity. */
+.voices-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 1rem;
+  font-weight: 800;
+}
+.voices-textarea {
+  min-height: 7.5rem;
+  padding: 0.6rem 1rem;
+  line-height: 1.35;
+  resize: vertical;
+}
+.voices-thumb {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+}
+.voices-thumb .card-art {
+  background: var(--tone, var(--art-disc));
+}
+.voices-pill {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.9rem;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--ink) 12%, transparent);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 800;
+}
+.voices-pill:disabled {
+  opacity: 0.55;
+}
+.voices-fail {
+  color: var(--record);
+  font-weight: 800;
+}
+
+/* Parent screen: family cards. The round window shows how the photo will be cut. */
+.family-crop {
+  width: min(100%, 15rem);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--tone, var(--art-disc));
+  object-fit: cover;
+  touch-action: none;
+  cursor: grab;
+}
+.family-crop canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.family-range {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--accent);
+}
+/* Recording page: the card of the person who is recording. */
+.recorder-own {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-wrap: balance;
+}

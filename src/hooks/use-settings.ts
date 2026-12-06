@@ -1,0 +1,87 @@
+import { useCallback, useEffect, useState } from "react";
+import { DEFAULT_CATEGORY_ID } from "@/data/words";
+import type { Lang } from "@/lib/i18n";
+import { ALL_VOICES } from "@/lib/recordings";
+
+export type Settings = {
+  slow: boolean;
+  twice: boolean;
+  random: boolean;
+  category: string;
+  /** Selected sentence frame of the phrase game. */
+  frame: string;
+  /** Phrase game: say the word alone, then the sentence. */
+  wordThenSentence: boolean;
+  /** "Quelle voix ?": a contributor's name, or ALL_VOICES for everyone in turn. */
+  voice: string;
+  /** Language of the parent interface. */
+  lang: Lang;
+};
+
+const STORAGE_KEY = "tekrarla:settings";
+
+const DEFAULTS: Settings = {
+  slow: true,
+  twice: false,
+  random: false,
+  category: DEFAULT_CATEGORY_ID,
+  frame: "",
+  wordThenSentence: true,
+  voice: ALL_VOICES,
+  lang: "fr",
+};
+
+function read(): Settings {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return DEFAULTS;
+    const data: unknown = JSON.parse(raw);
+    if (typeof data !== "object" || data === null) return DEFAULTS;
+    const stored = data as Record<string, unknown>;
+    const bool = (key: keyof Settings) =>
+      typeof stored[key] === "boolean" ? (stored[key] as boolean) : (DEFAULTS[key] as boolean);
+    const category = stored["category"];
+    const frame = stored["frame"];
+    const voice = stored["voice"];
+    return {
+      slow: bool("slow"),
+      twice: bool("twice"),
+      random: bool("random"),
+      // The family category only exists once its cards are loaded: the page checks the id itself.
+      category: typeof category === "string" && category ? category : DEFAULTS.category,
+      frame: typeof frame === "string" ? frame : DEFAULTS.frame,
+      wordThenSentence: bool("wordThenSentence"),
+      voice: typeof voice === "string" ? voice : DEFAULTS.voice,
+      lang: stored["lang"] === "tr" ? "tr" : "fr",
+    };
+  } catch {
+    return DEFAULTS;
+  }
+}
+
+/** Parent toggles and last category, remembered on this device. */
+export function useSettings() {
+  const [settings, setSettings] = useState<Settings>(DEFAULTS);
+  const [loaded, setLoaded] = useState(false);
+
+  // Storage is read after the first render so the server and the browser draw the same page.
+  useEffect(() => {
+    setSettings(read());
+    setLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    } catch {
+      // Private browsing: the choices simply last for this visit.
+    }
+  }, [settings, loaded]);
+
+  const update = useCallback((patch: Partial<Settings>) => {
+    setSettings((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  return { settings, update, loaded };
+}

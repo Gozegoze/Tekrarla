@@ -1,0 +1,48 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796483673481,
+      "tag": "0000_create_recordings",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796484494052,
+      "tag": "0001_recordings_one_per_contributor",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796485489661,
+      "tag": "0002_close_recordings_to_browsers",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796490361387,
+      "tag": "0003_create_upload_errors",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796567055505,
+      "tag": "0004_custom_cards_and_recorder_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796570138724,
+      "tag": "0005_create_family_cards",
+      "breakpoints": true
+    }
+  ]
+}
