@@ -155,6 +155,17 @@ const fr = {
   tabFamily: "Famille",
   tabInvite: "Inviter",
   tabActivity: "Activité",
+  modePhrases: "Phrases",
+  backShort: "Imagier",
+  backToCategories: "Retour aux catégories",
+  statPeople: "personnes ont prêté leur voix",
+  seeActivity: "Voir toute l'activité",
+  childName: "Prénom de l'enfant",
+  childNameHelp: "Affiché en haut de l'imagier, sur cet appareil seulement.",
+  childModeHelp:
+    "Cache les réglages et l'accès à l'espace parent dans l'imagier. Pour en sortir, maintenez le cadenas en haut à droite pendant 2 secondes.",
+  childModeOn: "Activé",
+  childModeOff: "Désactivé",
   statVoiced: "cartes avec une vraie voix",
   statActive: "personnes actives ces 7 derniers jours",
   statUnrecorded: "nouveaux mots que personne n'a encore enregistrés",
@@ -351,6 +362,17 @@ const tr: typeof fr = {
   tabFamily: "Aile",
   tabInvite: "Davet et",
   tabActivity: "Hareketler",
+  modePhrases: "Cümleler",
+  backShort: "Kartlar",
+  backToCategories: "Kategorilere dön",
+  statPeople: "kişi sesini kaydetti",
+  seeActivity: "Tüm hareketleri gör",
+  childName: "Çocuğun adı",
+  childNameHelp: "Kartların üstünde, yalnızca bu cihazda görünür.",
+  childModeHelp:
+    "Kartlarda ayarları ve ebeveyn alanına girişi gizler. Çıkmak için sağ üstteki kilidi 2 saniye basılı tutun.",
+  childModeOn: "Açık",
+  childModeOff: "Kapalı",
   statVoiced: "kartta gerçek ses var",
   statActive: "kişi son 7 günde kayıt yaptı",
   statUnrecorded: "yeni kelimeyi henüz kimse kaydetmedi",
@@ -404,3 +426,9 @@ const tr: typeof fr = {
 
 export type Text = typeof fr;
 export const TEXT: Record<Lang, Text> = { fr, tr };
+
+/** The greeting of the home screen speaks to the child: Turkish whatever the interface language. */
+export const GREETING = {
+  hello: (name: string) => (name.trim() ? `Merhaba ${name.trim()}!` : "Merhaba!"),
+  question: "Bugün ne öğrenelim?",
+};

@@ -110,10 +110,12 @@ export function FrameCard({
       <span
         lang="tr"
         className="card-word"
-        style={{ "--chars": Math.max(chars, 5) } as React.CSSProperties}
+        style={{ "--chars": Math.max(chars + 2, 5) } as React.CSSProperties}
       >
-        {item.root}
-        <span className="card-ending">{item.ending}</span>
+        <span className="card-word-pill">
+          {item.root}
+          <span className="card-ending">{item.ending}</span>
+        </span>
       </span>
       <span lang="tr" className="card-sentence">
         {sentence}

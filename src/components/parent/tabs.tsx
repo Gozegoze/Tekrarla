@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Copy, FileAudio, Send, SquarePlus, UserPlus } from "lucide-react";
+import { ChevronRight, Copy, FileAudio, Send, SquarePlus, UserPlus } from "lucide-react";
 import { ActivityPanel } from "@/components/recorder/ActivityPanel";
 import { AddWordsPanel } from "@/components/recorder/AddWordsPanel";
 import { FamilyPanel } from "@/components/recorder/FamilyPanel";
@@ -8,11 +8,13 @@ import { NotifyPanel } from "@/components/recorder/NotifyPanel";
 import { useActivity } from "@/hooks/use-activity";
 import { activeNames, deviceWords, lastActivity } from "@/lib/activity";
 import { familyMessage, nudgeMessage } from "@/lib/family-message";
+import { sameName } from "@/lib/recordings";
 import { useParentSpace } from "./context";
 
-/** "Tableau de bord": four figures and the shortcuts. */
+/** "Tableau de bord": four figures, the shortcuts, the last activity and the settings. */
 export function DashboardTab() {
-  const { t, code, forgetCode, cards, cardsState, recordings, family } = useParentSpace();
+  const { t, code, forgetCode, cards, cardsState, recordings, family, settings, update } =
+    useParentSpace();
   const { events, status } = useActivity(code, forgetCode);
   const { voices } = recordings;
 
@@ -21,6 +23,16 @@ export function DashboardTab() {
     (card) => !card.hidden && !voices.has(card.id),
   ).length;
   const takes = useMemo(() => [...recordings.rows, ...family.rows], [recordings.rows, family.rows]);
+  // Everyone who lent their voice at least once.
+  const voicesCount = useMemo(() => {
+    const names: string[] = [];
+    for (const take of takes) {
+      if (!names.some((known) => sameName(known, take.recorder_name))) {
+        names.push(take.recorder_name);
+      }
+    }
+    return names.length;
+  }, [takes]);
   // Counted once per load of the lists, so the figure does not change while reading.
   const active = useMemo(() => activeNames(events, takes, Date.now()), [events, takes]);
   const last = useMemo(() => lastActivity(events, takes), [events, takes]);
@@ -39,64 +51,126 @@ export function DashboardTab() {
     <>
       <h2 className="sr-only">{t.tabDashboard}</h2>
       <ul className="grid grid-cols-2 gap-3">
-        <li className="voices-panel parent-stat" data-stat="voiced">
+        <li className="parent-stat" data-stat="voiced">
           <span className="parent-figure">
             {recordings.status === "loading" ? "…" : `${voiced} / ${cards.length}`}
           </span>
           <span className="parent-caption">{t.statVoiced}</span>
         </li>
-        <li className="voices-panel parent-stat" data-stat="active">
+        <li className="parent-stat" data-stat="active">
           <span className="parent-figure">{waiting ?? active.length}</span>
           <span className="parent-caption">{t.statActive}</span>
           {active.length > 0 ? (
-            <span className="text-sm font-bold opacity-75">{active.join(", ")}</span>
+            <span className="text-sm font-bold break-words">{active.join(", ")}</span>
           ) : null}
         </li>
-        <li className="voices-panel parent-stat" data-stat="unrecorded">
+        <li className="parent-stat" data-stat="unrecorded">
           <span className="parent-figure">
             {cardsState.status === "loading" ? "…" : unrecorded}
           </span>
           <span className="parent-caption">{t.statUnrecorded}</span>
         </li>
-        <li className="voices-panel parent-stat" data-stat="last">
-          <span className="parent-caption">{t.statLast}</span>
-          {last ? (
-            <>
-              <span className="text-2xl leading-tight font-extrabold break-words">
-                {last.names.length > 0 ? last.names.join(", ") : t.noName}
-              </span>
-              <span className="text-base font-bold opacity-80">
-                {[when(last.at), ...lastPhone].join(" · ")}
-              </span>
-            </>
-          ) : (
-            <span className="text-lg font-bold">{waiting ?? t.statNoActivity}</span>
-          )}
+        <li className="parent-stat" data-stat="people">
+          <span className="parent-figure">
+            {recordings.status === "loading" ? "…" : voicesCount}
+          </span>
+          <span className="parent-caption">{t.statPeople}</span>
         </li>
       </ul>
 
-      <section className="voices-panel mt-3" aria-labelledby="shortcuts-title">
+      <section className="mt-6" aria-labelledby="shortcuts-title">
         <h2 id="shortcuts-title" className="text-2xl font-extrabold">
           {t.shortcuts}
         </h2>
         <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
           <Link to="/voix/mots" className="parent-shortcut">
-            <SquarePlus aria-hidden="true" className="size-6 shrink-0" />
+            <span className="icon-square" data-hue="green">
+              <SquarePlus aria-hidden="true" className="size-6" />
+            </span>
             {t.shortcutWords}
+            <ChevronRight aria-hidden="true" className="size-5 opacity-50" />
           </Link>
           <Link to="/voix/famille" className="parent-shortcut">
-            <UserPlus aria-hidden="true" className="size-6 shrink-0" />
+            <span className="icon-square" data-hue="coral">
+              <UserPlus aria-hidden="true" className="size-6" />
+            </span>
             {t.shortcutFamily}
+            <ChevronRight aria-hidden="true" className="size-5 opacity-50" />
           </Link>
           <Link to="/voix/inviter" className="parent-shortcut">
-            <Send aria-hidden="true" className="size-6 shrink-0" />
+            <span className="icon-square" data-hue="purple">
+              <Send aria-hidden="true" className="size-6" />
+            </span>
             {t.shortcutInvite}
+            <ChevronRight aria-hidden="true" className="size-5 opacity-50" />
           </Link>
           <Link to="/voix/voix" hash="ajouter-son" className="parent-shortcut">
-            <FileAudio aria-hidden="true" className="size-6 shrink-0" />
+            <span className="icon-square" data-hue="blue">
+              <FileAudio aria-hidden="true" className="size-6" />
+            </span>
             {t.shortcutSound}
+            <ChevronRight aria-hidden="true" className="size-5 opacity-50" />
           </Link>
         </div>
+      </section>
+
+      <section className="voices-panel mt-6" aria-labelledby="last-title" data-stat="last">
+        <h2 id="last-title" className="text-2xl font-extrabold">
+          {t.statLast}
+        </h2>
+        {last ? (
+          <>
+            <p className="mt-2 text-xl leading-tight font-extrabold break-words">
+              {last.names.length > 0 ? last.names.join(", ") : t.noName}
+            </p>
+            <p className="text-base font-bold text-muted-foreground">
+              {[when(last.at), ...lastPhone].join(" · ")}
+            </p>
+          </>
+        ) : (
+          <p className="mt-2 text-lg font-bold">{waiting ?? t.statNoActivity}</p>
+        )}
+        <Link to="/voix/activite" className="voices-pill mt-3">
+          {t.seeActivity}
+        </Link>
+      </section>
+
+      <section className="voices-panel mt-3" aria-labelledby="settings-title">
+        <h2 id="settings-title" className="text-2xl font-extrabold">
+          {t.settingsMenu}
+        </h2>
+        <label className="voices-field mt-3">
+          {t.childName}
+          <input
+            type="text"
+            value={settings.childName}
+            onChange={(e) => update({ childName: e.target.value.slice(0, 30) })}
+            autoComplete="off"
+            maxLength={30}
+            className="voices-input"
+          />
+          <span className="text-sm font-medium text-muted-foreground">{t.childNameHelp}</span>
+        </label>
+        <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+          <div className="min-w-0">
+            <p className="text-base font-extrabold">{t.childMode}</p>
+            <p className="text-sm leading-snug font-medium text-muted-foreground">
+              {t.childModeHelp}
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-pressed={settings.childMode}
+            aria-label={t.childMode}
+            className="voices-choice shrink-0"
+            onClick={() => update({ childMode: !settings.childMode })}
+          >
+            {settings.childMode ? t.childModeOn : t.childModeOff}
+          </button>
+        </div>
+        <button type="button" className="voices-pill mt-4" onClick={forgetCode}>
+          {t.changeCode}
+        </button>
       </section>
     </>
   );

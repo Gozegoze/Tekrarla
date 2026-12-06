@@ -16,6 +16,10 @@ export type Settings = {
   voice: string;
   /** Language of the parent interface. */
   lang: Lang;
+  /** "Mode enfant": the home hides every parent control. Switched on in the parent space. */
+  childMode: boolean;
+  /** The child's first name for the greeting, kept on this device only. */
+  childName: string;
 };
 
 const STORAGE_KEY = "tekrarla:settings";
@@ -29,6 +33,8 @@ const DEFAULTS: Settings = {
   wordThenSentence: true,
   voice: ALL_VOICES,
   lang: "fr",
+  childMode: false,
+  childName: "",
 };
 
 function read(): Settings {
@@ -43,6 +49,7 @@ function read(): Settings {
     const category = stored["category"];
     const frame = stored["frame"];
     const voice = stored["voice"];
+    const childName = stored["childName"];
     return {
       slow: bool("slow"),
       twice: bool("twice"),
@@ -53,6 +60,8 @@ function read(): Settings {
       wordThenSentence: bool("wordThenSentence"),
       voice: typeof voice === "string" ? voice : DEFAULTS.voice,
       lang: stored["lang"] === "tr" ? "tr" : "fr",
+      childMode: bool("childMode"),
+      childName: typeof childName === "string" ? childName.slice(0, 30) : DEFAULTS.childName,
     };
   } catch {
     return DEFAULTS;

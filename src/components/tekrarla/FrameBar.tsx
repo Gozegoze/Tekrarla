@@ -32,7 +32,7 @@ export function FrameBar({ frames, selected, onSelect, lang }: Props) {
                   {after}
                 </span>
                 {lang === "fr" ? (
-                  <span className="text-sm leading-tight font-medium">{frame.fr}</span>
+                  <span className="text-sm leading-tight font-bold opacity-80">{frame.fr}</span>
                 ) : null}
               </button>
             </li>
@@ -40,7 +40,7 @@ export function FrameBar({ frames, selected, onSelect, lang }: Props) {
         })}
       </ul>
       {current ? (
-        <p className="mt-3 text-base leading-snug font-medium">
+        <p className="mt-3 text-base leading-snug font-medium text-muted-foreground">
           <span className="mr-2 inline-block rounded-full bg-accent px-3 py-0.5 font-bold text-accent-foreground">
             {lang === "tr" ? current.ruleTr : current.rule}
           </span>

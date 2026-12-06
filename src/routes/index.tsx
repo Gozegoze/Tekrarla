@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { LockKeyhole, ListOrdered, Lock, Repeat2, Shuffle, Turtle } from "lucide-react";
-import { DEFAULT_CATEGORY_ID, PARENT_TIPS, PARENT_TIPS_TR } from "@/data/words";
+import { ArrowLeft, ListOrdered, LockKeyhole, MessagesSquare, Repeat2, Shuffle, Turtle } from "lucide-react";
+import { PARENT_TIPS, PARENT_TIPS_TR } from "@/data/words";
 import { useSettings } from "@/hooks/use-settings";
 import { useCardPlayer } from "@/hooks/use-card-player";
 import { useCards } from "@/hooks/use-cards";
@@ -10,10 +10,10 @@ import { useFamily } from "@/hooks/use-family";
 import { familyCategory, familyVoices, withFamily } from "@/lib/family";
 import { voicesByCard } from "@/lib/recordings";
 import { useDocumentLang } from "@/hooks/use-document-lang";
-import { LANGS, TEXT } from "@/lib/i18n";
+import { GREETING, LANGS, TEXT } from "@/lib/i18n";
 import { frameParts, wordParts } from "@/lib/cards";
 import { FrameBar } from "@/components/tekrarla/FrameBar";
-import { CategoryBar } from "@/components/tekrarla/CategoryBar";
+import { CardArt } from "@/components/tekrarla/CardArt";
 import { ChildLockButton } from "@/components/tekrarla/ChildLockButton";
 import { RandomOverlay, type ViewCard } from "@/components/tekrarla/RandomOverlay";
 import { FrameCard, WordCard } from "@/components/tekrarla/WordCard";
@@ -23,6 +23,11 @@ const DESCRIPTION =
   "Touche une image, écoute le mot en turc, répète. Un imagier sonore pour apprendre le turc à deux ans, avec un parent.";
 
 export const Route = createFileRoute("/")({
+  // "c" is the open category; without it the home shows the category tiles.
+  validateSearch: (search: Record<string, unknown>): { c?: string } => {
+    const c = search["c"];
+    return typeof c === "string" && c ? { c } : {};
+  },
   head: () => ({
     meta: [
       { title: TITLE },
@@ -36,33 +41,21 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-function Toggle({
-  label,
-  pressed,
-  onChange,
-  icon,
-}: {
-  label: string;
-  pressed: boolean;
-  onChange: (next: boolean) => void;
-  icon: React.ReactNode;
-}) {
+const AVATAR = { image: "bebek", emoji: "👶" };
+
+/** One of the round mode buttons of the home header. */
+function ModeSquare({ hue, children }: { hue: string; children: React.ReactNode }) {
   return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      onClick={() => onChange(!pressed)}
-      className="toggle"
-    >
-      {icon}
-      {label}
-    </button>
+    <span className="mode-square" style={{ "--hue": `var(--hue-${hue})` } as React.CSSProperties}>
+      {children}
+    </span>
   );
 }
 
 function Index() {
-  const { settings, update } = useSettings();
-  const [childMode, setChildMode] = useState(false);
+  const { c } = Route.useSearch();
+  const { settings, update, loaded } = useSettings();
+  const childMode = settings.childMode;
   const { rows } = useRecordings();
   // Real family members: only on a device that entered the secret code once.
   const family = useFamily();
@@ -86,10 +79,9 @@ function Index() {
     () => withFamily(wordCategories, familyCategory(family.cards, family.photos)),
     [wordCategories, family.cards, family.photos],
   );
-  const category =
-    categories.find((c) => c.id === settings.category) ??
-    categories.find((c) => c.id === DEFAULT_CATEGORY_ID) ??
-    categories[0];
+  // The open category, or none: the home with its tiles.
+  const category = c ? categories.find((item) => item.id === c) : undefined;
+  const phraseGame = categories.find((item) => item.frames);
 
   const closeRandom = useCallback(() => {
     stop();
@@ -100,9 +92,24 @@ function Index() {
   const frame = frames?.find((f) => f.id === settings.frame) ?? frames?.[0];
   const wordThenSentence = settings.wordThenSentence;
 
-  // The cards on screen: the words of the category, or the nouns of the chosen sentence frame.
+  // The cards in play: the words of the category, the nouns of the chosen sentence frame,
+  // or on the home every word of every category (for "Au hasard").
   const cards = useMemo<ViewCard[]>(() => {
-    if (!category) return [];
+    if (!category) {
+      return categories
+        .filter((item) => !item.frames)
+        .flatMap((item) =>
+          item.words.map((word) => ({
+            cardId: word.id,
+            parts: wordParts(word),
+            render: (state) => (
+              <span data-tone={item.id} className="contents">
+                <WordCard word={word} phrase={item.phrases ?? false} {...state} />
+              </span>
+            ),
+          })),
+        );
+    }
     if (frame) {
       return frame.items.map((item) => ({
         cardId: item.id,
@@ -115,11 +122,13 @@ function Index() {
       parts: wordParts(word),
       render: (state) => <WordCard word={word} phrase={category.phrases ?? false} {...state} />,
     }));
-  }, [category, frame, wordThenSentence]);
+  }, [categories, category, frame, wordThenSentence]);
 
+  const open = category !== undefined;
   useEffect(() => {
-    preload(cards.map((card) => card.cardId));
-  }, [cards, preload]);
+    // Only the open category is fetched ahead: the home would mean every recording at once.
+    if (open) preload(cards.map((card) => card.cardId));
+  }, [open, cards, preload]);
 
   const speak = useCallback((id: string, card: ViewCard) => play(id, card), [play]);
   const isRecorded = useCallback((cardId: string) => voices.has(cardId), [voices]);
@@ -129,175 +138,251 @@ function Index() {
     [childMode, lastVoice],
   );
 
-  if (!category) return null;
-  const listKey = frame ? `${category.id}:${frame.id}` : category.id;
+  const listKey = category ? (frame ? `${category.id}:${frame.id}` : category.id) : "home";
+  const hint = (item: { fr: string; hintTr: string }) => (lang === "tr" ? item.hintTr : item.fr);
 
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      {childMode ? (
-        <h1 className="sr-only">Tekrarla !</h1>
-      ) : (
+      <h1 className="sr-only">Tekrarla !</h1>
+
+      {category ? (
         <>
-          <header className="mx-auto w-full max-w-6xl px-4 pt-5 pb-1">
-            <h1 lang="tr" className="text-4xl leading-none font-extrabold sm:text-5xl">
-              Tekrarla !
-            </h1>
-            <p className="mt-1 text-lg font-bold">{t.tagline}</p>
-            <div className="mt-4 flex flex-wrap gap-2.5">
-              <Toggle
-                label={t.slow}
-                pressed={settings.slow}
-                onChange={(slow) => update({ slow })}
-                icon={<Turtle aria-hidden="true" className="size-5" />}
-              />
-              <Toggle
-                label={t.twice}
-                pressed={settings.twice}
-                onChange={(twice) => update({ twice })}
-                icon={<Repeat2 aria-hidden="true" className="size-5" />}
-              />
-              <Toggle
-                label={t.random}
-                pressed={settings.random}
-                onChange={(random) => update({ random })}
-                icon={<Shuffle aria-hidden="true" className="size-5" />}
-              />
-              {frame ? (
-                <Toggle
-                  label={t.wordThenSentence}
-                  pressed={settings.wordThenSentence}
-                  onChange={(next) => update({ wordThenSentence: next })}
-                  icon={<ListOrdered aria-hidden="true" className="size-5" />}
-                />
-              ) : null}
-              <Link to="/voix" className="toggle" onClick={stop}>
-                <LockKeyhole aria-hidden="true" className="size-5" />
-                {t.voices}
-              </Link>
+          <header className="mx-auto grid w-full max-w-6xl grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-3 px-4 pt-4 pb-4">
+            <Link
+              to="/"
+              search={{}}
+              className="back-button"
+              aria-label={t.backToCategories}
+              onClick={stop}
+            >
+              <ArrowLeft aria-hidden="true" className="size-7" />
+            </Link>
+            <div className="min-w-0 text-center">
+              <h2
+                lang="tr"
+                className="text-[clamp(1.5rem,7.5vw,2rem)] leading-none font-extrabold text-balance"
+              >
+                {category.tr}
+              </h2>
+              <p className="mt-1 text-sm leading-tight font-bold text-muted-foreground">
+                {hint(category)}
+              </p>
+            </div>
+            {childMode ? (
+              <span className="w-[52px]" />
+            ) : (
               <button
                 type="button"
-                className="toggle"
-                onClick={() => {
-                  stop();
-                  setChildMode(true);
-                }}
+                className="sun-button"
+                aria-label={t.random}
+                onClick={() => update({ random: true })}
               >
-                <Lock aria-hidden="true" className="size-5" />
-                {t.childMode}
+                <Shuffle aria-hidden="true" className="size-6" />
+                <span className="hidden sm:inline">{t.random}</span>
               </button>
-              <div role="group" aria-label={t.language} className="lang-switch">
-                {LANGS.map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    aria-pressed={lang === code}
-                    lang={code}
-                    onClick={() => update({ lang: code })}
-                  >
-                    {code.toUpperCase()}
-                  </button>
-                ))}
+            )}
+          </header>
+
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-10">
+            {frames && frame && !childMode ? (
+              <>
+                <FrameBar
+                  lang={lang}
+                  frames={frames}
+                  selected={frame.id}
+                  onSelect={(id) => {
+                    stop();
+                    update({ frame: id });
+                  }}
+                />
+                <button
+                  type="button"
+                  aria-pressed={settings.wordThenSentence}
+                  onClick={() => update({ wordThenSentence: !settings.wordThenSentence })}
+                  className="toggle mb-5"
+                >
+                  <ListOrdered aria-hidden="true" className="size-5" />
+                  {t.wordThenSentence}
+                </button>
+              </>
+            ) : null}
+            <ul
+              data-tone={category.id}
+              data-frame={frame?.id}
+              className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4"
+            >
+              {cards.map((card, i) => {
+                const id = `${listKey}:${i}`;
+                return (
+                  <li key={card.cardId} className="flex">
+                    {card.render({
+                      speaking: speakingId === id,
+                      recorded: voices.has(card.cardId),
+                      voiceLabel: voiceLabel(id),
+                      eager: i < 6,
+                      onSpeak: () => speak(id, card),
+                    })}
+                  </li>
+                );
+              })}
+            </ul>
+          </main>
+        </>
+      ) : (
+        <>
+          <header className="app-header">
+            <div className="mx-auto w-full max-w-3xl px-5 pt-3 pb-6">
+              {loaded && !childMode ? (
+                <div className="flex items-center justify-end gap-2">
+                  <div role="group" aria-label={t.language} className="lang-switch">
+                    {LANGS.map((code) => (
+                      <button
+                        key={code}
+                        type="button"
+                        aria-pressed={lang === code}
+                        lang={code}
+                        onClick={() => update({ lang: code })}
+                      >
+                        {code.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
+                  <Link to="/voix" className="header-icon" aria-label={t.voices} onClick={stop}>
+                    <LockKeyhole aria-hidden="true" className="size-5" />
+                  </Link>
+                </div>
+              ) : (
+                <div className="h-11" />
+              )}
+              <div className="mt-1 flex min-w-0 items-center gap-3" lang="tr">
+                <span className="avatar">
+                  <CardArt art={AVATAR} eager />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[26px] leading-tight font-extrabold">
+                    {GREETING.hello(settings.childName)}
+                  </p>
+                  <p className="text-[15px] leading-snug font-medium">{GREETING.question}</p>
+                </div>
               </div>
-            </div>
-            <div aria-live="polite" className="mt-3 min-h-6 text-sm font-medium">
-              {voiceStatus === "found" && voiceName ? <p>{t.voiceUsed(voiceName)}</p> : null}
-              {voiceStatus === "missing" ? (
-                <p className="rounded-2xl bg-paper px-4 py-3 text-base text-ink">{t.noVoice}</p>
-              ) : null}
+              {childMode ? null : (
+                <div className="mt-5 grid grid-cols-4 gap-2">
+                  <button
+                    type="button"
+                    className="mode"
+                    aria-pressed={settings.random}
+                    onClick={() => update({ random: true })}
+                  >
+                    <ModeSquare hue="coral">
+                      <Shuffle aria-hidden="true" className="size-8" />
+                    </ModeSquare>
+                    {t.random}
+                  </button>
+                  {phraseGame ? (
+                    <Link to="/" search={{ c: phraseGame.id }} className="mode" onClick={stop}>
+                      <ModeSquare hue="purple">
+                        <MessagesSquare aria-hidden="true" className="size-8" />
+                      </ModeSquare>
+                      {t.modePhrases}
+                    </Link>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="mode"
+                    aria-pressed={settings.twice}
+                    onClick={() => update({ twice: !settings.twice })}
+                  >
+                    <ModeSquare hue="green">
+                      <Repeat2 aria-hidden="true" className="size-8" />
+                    </ModeSquare>
+                    {t.twice}
+                  </button>
+                  <button
+                    type="button"
+                    className="mode"
+                    aria-pressed={settings.slow}
+                    onClick={() => update({ slow: !settings.slow })}
+                  >
+                    <ModeSquare hue="blue">
+                      <Turtle aria-hidden="true" className="size-8" />
+                    </ModeSquare>
+                    {t.slow}
+                  </button>
+                </div>
+              )}
             </div>
           </header>
-          <CategoryBar
-            categories={categories}
-            lang={lang}
-            label={t.categories}
-            selected={category.id}
-            onSelect={(id) => {
-              stop();
-              update({ category: id });
-            }}
-          />
+
+          <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-5 pb-10">
+            {!childMode && voiceStatus === "missing" ? (
+              <p className="mb-4 rounded-[20px] bg-card px-4 py-3 text-base font-medium text-card-foreground">
+                {t.noVoice}
+              </p>
+            ) : null}
+            <nav aria-label={t.categories}>
+              <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-5">
+                {categories.map((item) => (
+                  <li key={item.id} className="flex">
+                    <Link
+                      to="/"
+                      search={{ c: item.id }}
+                      data-tone={item.id}
+                      className="cat-tile"
+                      onClick={stop}
+                    >
+                      <span lang="tr" className="cat-tile-name">
+                        {item.tr}
+                      </span>
+                      <span className="cat-tile-art">
+                        <CardArt art={item} eager />
+                      </span>
+                      <span className="cat-tile-fr">{hint(item)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
+            {childMode ? null : (
+              <section
+                aria-labelledby="parent-tips"
+                className="mt-8 rounded-[26px] bg-card px-5 py-6 text-card-foreground"
+              >
+                <h2 id="parent-tips" className="text-2xl font-extrabold">
+                  {t.forParent}
+                </h2>
+                <ul className="mt-4 space-y-3 text-lg leading-snug font-medium">
+                  {(lang === "tr" ? PARENT_TIPS_TR : PARENT_TIPS).map((tip) => (
+                    <li key={tip} className="flex gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="mt-2 size-3 shrink-0 rounded-full bg-accent"
+                      />
+                      <span>{tip}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p aria-live="polite" className="mt-4 min-h-5 text-sm font-medium text-muted-foreground">
+                  {voiceStatus === "found" && voiceName ? t.voiceUsed(voiceName) : ""}
+                </p>
+              </section>
+            )}
+          </main>
         </>
       )}
-
-      <main
-        className={
-          childMode
-            ? "mx-auto w-full max-w-6xl flex-1 px-4 pt-16 pb-10"
-            : "mx-auto w-full max-w-6xl flex-1 px-4 pt-2 pb-10"
-        }
-      >
-        {childMode ? null : (
-          <h2 className="mb-3 text-xl font-bold">
-            <span lang="tr">{category.tr}</span>{" "}
-            <span className="text-base font-medium">
-              ({lang === "tr" ? category.hintTr : category.fr})
-            </span>
-          </h2>
-        )}
-        {frames && frame && !childMode ? (
-          <FrameBar
-            lang={lang}
-            frames={frames}
-            selected={frame.id}
-            onSelect={(id) => {
-              stop();
-              update({ frame: id });
-            }}
-          />
-        ) : null}
-        <ul
-          data-tone={category.id}
-          data-frame={frame?.id}
-          className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4"
-        >
-          {cards.map((card, i) => {
-            const id = `${listKey}:${i}`;
-            return (
-              <li key={card.cardId} className="flex">
-                {card.render({
-                  speaking: speakingId === id,
-                  recorded: voices.has(card.cardId),
-                  voiceLabel: voiceLabel(id),
-                  eager: i < 6,
-                  onSpeak: () => speak(id, card),
-                })}
-              </li>
-            );
-          })}
-        </ul>
-      </main>
 
       {childMode ? (
         <ChildLockButton
           label={t.holdToUnlock}
           holdingLabel={t.holding}
-          onUnlock={() => setChildMode(false)}
+          onUnlock={() => update({ childMode: false })}
         />
-      ) : (
-        <footer className="bg-band text-band-foreground">
-          <section aria-labelledby="parent-tips" className="mx-auto max-w-3xl px-5 py-10">
-            <h2 id="parent-tips" className="text-2xl font-extrabold">
-              {t.forParent}
-            </h2>
-            <ul className="mt-4 space-y-3 text-lg leading-snug font-medium">
-              {(lang === "tr" ? PARENT_TIPS_TR : PARENT_TIPS).map((tip) => (
-                <li key={tip} className="flex gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="mt-2 size-3 shrink-0 rounded-full bg-accent"
-                  />
-                  <span>{tip}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </footer>
-      )}
+      ) : null}
 
       {settings.random && !childMode ? (
         <RandomOverlay
           listKey={listKey}
-          tone={category.id}
+          tone={category?.id}
           frame={frame?.id}
           cards={cards}
           speakingId={speakingId}

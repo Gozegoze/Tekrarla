@@ -41,7 +41,7 @@ export function ChildLockButton({
   return (
     <div className="fixed top-2 right-2 z-40 flex items-center gap-2">
       {holding ? (
-        <span role="status" className="rounded-full bg-paper px-3 py-1 text-sm font-bold text-ink">
+        <span role="status" className="rounded-full bg-paper px-3 py-1 text-sm font-bold text-ink shadow-md">
           {holdingLabel}
         </span>
       ) : null}

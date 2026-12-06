@@ -13,7 +13,8 @@ export type ViewCard = {
 type Props = {
   /** Changes when the list changes (category or sentence frame). */
   listKey: string;
-  tone: string;
+  /** The category colour, when every card shares one. */
+  tone?: string | undefined;
   frame?: string | undefined;
   cards: ViewCard[];
   speakingId: string | null;

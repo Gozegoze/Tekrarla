@@ -1,13 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, Outlet } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, LockKeyhole, Settings } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { ArrowLeft, LockKeyhole } from "lucide-react";
 import { LAST_NOTIFY_KEY } from "@/components/recorder/NotifyPanel";
 import { useCards } from "@/hooks/use-cards";
 import { useDocumentLang } from "@/hooks/use-document-lang";
@@ -16,7 +10,7 @@ import { useRecordings } from "@/hooks/use-recordings";
 import { useSettings } from "@/hooks/use-settings";
 import { categoryCards } from "@/lib/cards";
 import { addedSince } from "@/lib/custom-cards";
-import { TEXT, type Text } from "@/lib/i18n";
+import { LANGS, TEXT, type Text } from "@/lib/i18n";
 import { checkRecordingCode } from "@/lib/recordings.functions";
 import { recordingLink, sameName } from "@/lib/recordings";
 import { ParentSpaceContext, type ParentSpaceValue } from "./context";
@@ -113,38 +107,37 @@ export function ParentSpace() {
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <header className="parent-header">
-        <div className="mx-auto grid w-full max-w-3xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 pt-3 pb-2">
-          <Link to="/" className="toggle">
-            <ArrowLeft aria-hidden="true" className="size-5 shrink-0" />
-            {t.back}
-          </Link>
-          <h1 className="min-w-0 text-right text-lg leading-none font-extrabold sm:text-2xl">
-            {t.voices}
-          </h1>
+        <div className="mx-auto w-full max-w-3xl px-4 pt-3 pb-5">
+          <div className="flex items-center justify-between gap-3">
+            <Link to="/" className="toggle" aria-label={t.back}>
+              <ArrowLeft aria-hidden="true" className="size-5 shrink-0" />
+              {t.backShort}
+            </Link>
+            <div role="group" aria-label={t.language} className="lang-switch">
+              {LANGS.map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={settings.lang === code}
+                  lang={code}
+                  onClick={() => update({ lang: code })}
+                >
+                  {code.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          </div>
+          <h1 className="mt-4 text-[32px] leading-none font-extrabold">{t.voices}</h1>
           {phase === "open" ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger className="toggle px-3" aria-label={t.settingsMenu}>
-                <Settings aria-hidden="true" className="size-5" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem className="text-base font-bold" onSelect={forgetCode}>
-                  {t.changeCode}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <span />
-          )}
+            <nav aria-label={t.tabsLabel} className="parent-tabs mt-4">
+              {tabs(t).map((tab) => (
+                <Link key={tab.to} to={tab.to} className="toggle">
+                  {tab.label}
+                </Link>
+              ))}
+            </nav>
+          ) : null}
         </div>
-        {phase === "open" ? (
-          <nav aria-label={t.tabsLabel} className="parent-tabs mx-auto w-full max-w-3xl px-4 pb-3">
-            {tabs(t).map((tab) => (
-              <Link key={tab.to} to={tab.to} className="toggle shrink-0">
-                {tab.label}
-              </Link>
-            ))}
-          </nav>
-        ) : null}
       </header>
 
       {phase === "checking" ? (

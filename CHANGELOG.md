@@ -2,6 +2,12 @@
 
 How the project evolved, most recent first. Dates are when each step was built.
 
+## 2026-12-06: new visual identity
+- Sky-blue identity inspired by gamified learning apps: big coloured category tiles, illustrations in cream circles, round mode buttons, a yellow outline on the card that is speaking.
+- Parent link and language switch moved to a small top-right corner, away from the child. Child mode moved into the parent space.
+- Interface labels follow the FR / TR switch; what the child learns (words, category names, the greeting) stays in Turkish.
+- Designed first as a mockup with Claude, validated by the parent, then applied by Lovable in one pass.
+
 ## 2026-12-06: parent space
 - The parent tools were hard to find (hidden at the bottom of one long page after typing the code). They now live in a dedicated "Espace parent": one code screen at the entrance, then tabs with their own address (dashboard, voices, words, family, invite, activity).
 - Dashboard: cards with a real voice, contributors active this week, new words nobody has recorded yet, last activity.
