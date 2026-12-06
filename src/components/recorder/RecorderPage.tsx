@@ -1,3 +1,4 @@
+import { toBase64, withTimeout } from "@/lib/send";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, Clock, Mic, Volume2 } from "lucide-react";
@@ -31,7 +32,6 @@ const RETRY_MS = 5000;
 // "Kaydedildi!" stays this long, with "Geri al" under it, before the next card.
 const UNDO_MS = 4000;
 // A send that gets no answer is given up after this long, so it never blocks the others.
-const SEND_TIMEOUT_MS = 45_000;
 // The "not sent yet" banner appears once a take has waited this long.
 const LATE_MS = 8000;
 const PROBLEMS_KEY = "tekrarla:upload-problems";
@@ -57,31 +57,6 @@ function writeProblems(list: Problem[]) {
 }
 function errorText(error: unknown): string {
   return error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-}
-function toBase64(bytes: ArrayBuffer): string {
-  const view = new Uint8Array(bytes);
-  let text = "";
-  for (let i = 0; i < view.length; i += 0x8000) {
-    text += String.fromCharCode(...view.subarray(i, i + 0x8000));
-  }
-  return btoa(text);
-}
-async function withTimeout<T>(work: (signal: AbortSignal) => Promise<T>): Promise<T> {
-  const controller = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      work(controller.signal),
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => {
-          controller.abort();
-          reject(new Error("no answer after 45 s"));
-        }, SEND_TIMEOUT_MS);
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 type Phase = "checking" | "invalid" | "unreachable" | "welcome" | "asking" | "denied" | "cards";

@@ -153,6 +153,7 @@ describe("activity", () => {
       user_agent: "phone-a",
       country: "TR",
       error: "",
+      by_parent: false,
       ...over,
     });
     const visits = groupActivity([

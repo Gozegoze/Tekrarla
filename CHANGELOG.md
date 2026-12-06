@@ -2,6 +2,11 @@
 
 How the project evolved, most recent first. Dates are when each step was built.
 
+## 2026-12-06: parent space
+- The parent tools were hard to find (hidden at the bottom of one long page after typing the code). They now live in a dedicated "Espace parent": one code screen at the entrance, then tabs with their own address (dashboard, voices, words, family, invite, activity).
+- Dashboard: cards with a real voice, contributors active this week, new words nobody has recorded yet, last activity.
+- "Add a sound for someone": import a WhatsApp voice note (Opus/Ogg, m4a, mp3, wav or a video), trim it, optionally split it into several words, and save it under that relative's name. For family members who cannot use the recording page.
+
 ## 2026-12-06: content without code, family cards
 - Parent can add words and phrases from the app, one by one or as a list; illustrations are generated in the same style, with the emoji as fallback.
 - Contributors see the new words first ("yeni kelime var!") with a "Yeni" tag.

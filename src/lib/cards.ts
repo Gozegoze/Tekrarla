@@ -91,3 +91,30 @@ export function categoryCards(category: Category): RecordCard[] {
 export function allCards(categories: readonly Category[] = CATEGORIES): RecordCard[] {
   return categories.flatMap(categoryCards);
 }
+
+/** Letters as typed on any keyboard: "cilek" finds "çilek", "isik" finds "ışık". */
+function plain(text: string): string {
+  return text
+    .toLocaleLowerCase("tr")
+    .replaceAll("ı", "i")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
+/** The cards whose Turkish text or French meaning holds what was typed; all when nothing is. */
+export function matchCards<T extends { title: string; fr: string }>(
+  cards: readonly T[],
+  query: string,
+): T[] {
+  const wanted = plain(query);
+  if (!wanted) return [...cards];
+  const starts: T[] = [];
+  const holds: T[] = [];
+  for (const card of cards) {
+    const title = plain(card.title);
+    if (title.startsWith(wanted)) starts.push(card);
+    else if (title.includes(wanted) || plain(card.fr).includes(wanted)) holds.push(card);
+  }
+  return [...starts, ...holds];
+}

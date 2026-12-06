@@ -12,6 +12,13 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as EnregistrerRouteImport } from './routes/enregistrer'
 import { Route as VoixRouteImport } from './routes/voix'
+import { Route as VoixIndexRouteImport } from './routes/voix.index'
+import { Route as VoixActiviteRouteImport } from './routes/voix.activite'
+import { Route as VoixFamilleRouteImport } from './routes/voix.famille'
+import { Route as VoixInviterRouteImport } from './routes/voix.inviter'
+import { Route as VoixMotsRouteImport } from './routes/voix.mots'
+import { Route as VoixTableauRouteImport } from './routes/voix.tableau'
+import { Route as VoixVoixRouteImport } from './routes/voix.voix'
 import { Route as ApiPublicAudioFileRouteImport } from './routes/api/public/audio.$file'
 import { Route as ApiPublicFamilyPhotoFileRouteImport } from './routes/api/public/family-photo.$file'
 import { Route as ApiPublicImageFileRouteImport } from './routes/api/public/image.$file'
@@ -30,6 +37,41 @@ const VoixRoute = VoixRouteImport.update({
   id: '/voix',
   path: '/voix',
   getParentRoute: () => rootRouteImport,
+} as any)
+const VoixIndexRoute = VoixIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => VoixRoute,
+} as any)
+const VoixActiviteRoute = VoixActiviteRouteImport.update({
+  id: '/activite',
+  path: '/activite',
+  getParentRoute: () => VoixRoute,
+} as any)
+const VoixFamilleRoute = VoixFamilleRouteImport.update({
+  id: '/famille',
+  path: '/famille',
+  getParentRoute: () => VoixRoute,
+} as any)
+const VoixInviterRoute = VoixInviterRouteImport.update({
+  id: '/inviter',
+  path: '/inviter',
+  getParentRoute: () => VoixRoute,
+} as any)
+const VoixMotsRoute = VoixMotsRouteImport.update({
+  id: '/mots',
+  path: '/mots',
+  getParentRoute: () => VoixRoute,
+} as any)
+const VoixTableauRoute = VoixTableauRouteImport.update({
+  id: '/tableau',
+  path: '/tableau',
+  getParentRoute: () => VoixRoute,
+} as any)
+const VoixVoixRoute = VoixVoixRouteImport.update({
+  id: '/voix',
+  path: '/voix',
+  getParentRoute: () => VoixRoute,
 } as any)
 const ApiPublicAudioFileRoute = ApiPublicAudioFileRouteImport.update({
   id: '/api/public/audio/$file',
@@ -51,7 +93,14 @@ const ApiPublicImageFileRoute = ApiPublicImageFileRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/enregistrer': typeof EnregistrerRoute
-  '/voix': typeof VoixRoute
+  '/voix': typeof VoixRouteWithChildren
+  '/voix/activite': typeof VoixActiviteRoute
+  '/voix/famille': typeof VoixFamilleRoute
+  '/voix/inviter': typeof VoixInviterRoute
+  '/voix/mots': typeof VoixMotsRoute
+  '/voix/tableau': typeof VoixTableauRoute
+  '/voix/voix': typeof VoixVoixRoute
+  '/voix/': typeof VoixIndexRoute
   '/api/public/audio/$file': typeof ApiPublicAudioFileRoute
   '/api/public/family-photo/$file': typeof ApiPublicFamilyPhotoFileRoute
   '/api/public/image/$file': typeof ApiPublicImageFileRoute
@@ -59,7 +108,13 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/enregistrer': typeof EnregistrerRoute
-  '/voix': typeof VoixRoute
+  '/voix/activite': typeof VoixActiviteRoute
+  '/voix/famille': typeof VoixFamilleRoute
+  '/voix/inviter': typeof VoixInviterRoute
+  '/voix/mots': typeof VoixMotsRoute
+  '/voix/tableau': typeof VoixTableauRoute
+  '/voix/voix': typeof VoixVoixRoute
+  '/voix': typeof VoixIndexRoute
   '/api/public/audio/$file': typeof ApiPublicAudioFileRoute
   '/api/public/family-photo/$file': typeof ApiPublicFamilyPhotoFileRoute
   '/api/public/image/$file': typeof ApiPublicImageFileRoute
@@ -68,7 +123,14 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/enregistrer': typeof EnregistrerRoute
-  '/voix': typeof VoixRoute
+  '/voix': typeof VoixRouteWithChildren
+  '/voix/activite': typeof VoixActiviteRoute
+  '/voix/famille': typeof VoixFamilleRoute
+  '/voix/inviter': typeof VoixInviterRoute
+  '/voix/mots': typeof VoixMotsRoute
+  '/voix/tableau': typeof VoixTableauRoute
+  '/voix/voix': typeof VoixVoixRoute
+  '/voix/': typeof VoixIndexRoute
   '/api/public/audio/$file': typeof ApiPublicAudioFileRoute
   '/api/public/family-photo/$file': typeof ApiPublicFamilyPhotoFileRoute
   '/api/public/image/$file': typeof ApiPublicImageFileRoute
@@ -79,6 +141,13 @@ export interface FileRouteTypes {
     | '/'
     | '/enregistrer'
     | '/voix'
+    | '/voix/activite'
+    | '/voix/famille'
+    | '/voix/inviter'
+    | '/voix/mots'
+    | '/voix/tableau'
+    | '/voix/voix'
+    | '/voix/'
     | '/api/public/audio/$file'
     | '/api/public/family-photo/$file'
     | '/api/public/image/$file'
@@ -86,6 +155,12 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/enregistrer'
+    | '/voix/activite'
+    | '/voix/famille'
+    | '/voix/inviter'
+    | '/voix/mots'
+    | '/voix/tableau'
+    | '/voix/voix'
     | '/voix'
     | '/api/public/audio/$file'
     | '/api/public/family-photo/$file'
@@ -95,6 +170,13 @@ export interface FileRouteTypes {
     | '/'
     | '/enregistrer'
     | '/voix'
+    | '/voix/activite'
+    | '/voix/famille'
+    | '/voix/inviter'
+    | '/voix/mots'
+    | '/voix/tableau'
+    | '/voix/voix'
+    | '/voix/'
     | '/api/public/audio/$file'
     | '/api/public/family-photo/$file'
     | '/api/public/image/$file'
@@ -103,7 +185,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   EnregistrerRoute: typeof EnregistrerRoute
-  VoixRoute: typeof VoixRoute
+  VoixRoute: typeof VoixRouteWithChildren
   ApiPublicAudioFileRoute: typeof ApiPublicAudioFileRoute
   ApiPublicFamilyPhotoFileRoute: typeof ApiPublicFamilyPhotoFileRoute
   ApiPublicImageFileRoute: typeof ApiPublicImageFileRoute
@@ -132,6 +214,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VoixRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/voix/': {
+      id: '/voix/'
+      path: '/'
+      fullPath: '/voix/'
+      preLoaderRoute: typeof VoixIndexRouteImport
+      parentRoute: typeof VoixRoute
+    }
+    '/voix/activite': {
+      id: '/voix/activite'
+      path: '/activite'
+      fullPath: '/voix/activite'
+      preLoaderRoute: typeof VoixActiviteRouteImport
+      parentRoute: typeof VoixRoute
+    }
+    '/voix/famille': {
+      id: '/voix/famille'
+      path: '/famille'
+      fullPath: '/voix/famille'
+      preLoaderRoute: typeof VoixFamilleRouteImport
+      parentRoute: typeof VoixRoute
+    }
+    '/voix/inviter': {
+      id: '/voix/inviter'
+      path: '/inviter'
+      fullPath: '/voix/inviter'
+      preLoaderRoute: typeof VoixInviterRouteImport
+      parentRoute: typeof VoixRoute
+    }
+    '/voix/mots': {
+      id: '/voix/mots'
+      path: '/mots'
+      fullPath: '/voix/mots'
+      preLoaderRoute: typeof VoixMotsRouteImport
+      parentRoute: typeof VoixRoute
+    }
+    '/voix/tableau': {
+      id: '/voix/tableau'
+      path: '/tableau'
+      fullPath: '/voix/tableau'
+      preLoaderRoute: typeof VoixTableauRouteImport
+      parentRoute: typeof VoixRoute
+    }
+    '/voix/voix': {
+      id: '/voix/voix'
+      path: '/voix'
+      fullPath: '/voix/voix'
+      preLoaderRoute: typeof VoixVoixRouteImport
+      parentRoute: typeof VoixRoute
+    }
     '/api/public/audio/$file': {
       id: '/api/public/audio/$file'
       path: '/api/public/audio/$file'
@@ -156,10 +287,32 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface VoixRouteChildren {
+  VoixActiviteRoute: typeof VoixActiviteRoute
+  VoixFamilleRoute: typeof VoixFamilleRoute
+  VoixInviterRoute: typeof VoixInviterRoute
+  VoixMotsRoute: typeof VoixMotsRoute
+  VoixTableauRoute: typeof VoixTableauRoute
+  VoixVoixRoute: typeof VoixVoixRoute
+  VoixIndexRoute: typeof VoixIndexRoute
+}
+
+const VoixRouteChildren: VoixRouteChildren = {
+  VoixActiviteRoute: VoixActiviteRoute,
+  VoixFamilleRoute: VoixFamilleRoute,
+  VoixInviterRoute: VoixInviterRoute,
+  VoixMotsRoute: VoixMotsRoute,
+  VoixTableauRoute: VoixTableauRoute,
+  VoixVoixRoute: VoixVoixRoute,
+  VoixIndexRoute: VoixIndexRoute,
+}
+
+const VoixRouteWithChildren = VoixRoute._addFileChildren(VoixRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   EnregistrerRoute: EnregistrerRoute,
-  VoixRoute: VoixRoute,
+  VoixRoute: VoixRouteWithChildren,
   ApiPublicAudioFileRoute: ApiPublicAudioFileRoute,
   ApiPublicFamilyPhotoFileRoute: ApiPublicFamilyPhotoFileRoute,
   ApiPublicImageFileRoute: ApiPublicImageFileRoute,

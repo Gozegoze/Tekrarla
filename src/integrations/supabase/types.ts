@@ -93,6 +93,7 @@ export type Database = {
       }
       recorder_events: {
         Row: {
+          by_parent: boolean
           card_id: string
           country: string
           created_at: string
@@ -106,6 +107,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          by_parent?: boolean
           card_id?: string
           country?: string
           created_at?: string
@@ -118,6 +120,7 @@ export type Database = {
           user_agent?: string
         }
         Update: {
+          by_parent?: boolean
           card_id?: string
           country?: string
           created_at?: string

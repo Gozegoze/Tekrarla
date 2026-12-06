@@ -27,9 +27,13 @@ Children of bilingual families often understand the heritage language but stop s
 - Several contributors, each with their own progress. Each person can listen to, redo or delete only their own recordings.
 - A 50-second video tutorial in Turkish for the oldest relatives.
 
-**For the parent**
-- A parent screen to follow progress per person, choose which voice plays ("one person" or "everyone, in turn"), add new words without touching code (illustrations are generated in the same style), and prepare a WhatsApp message in Turkish to invite the family to record the new words.
-- An activity log: who opened the link, from which kind of phone, and whether each upload succeeded.
+**For the parent: a code-protected "Espace parent" with tabs**
+- Dashboard: cards with a real voice, contributors active this week, new words not recorded yet, last activity.
+- Voices: progress per person, which voice plays ("one person" or "everyone, in turn"), and "add a sound for someone" to import a WhatsApp voice note for a relative who cannot use the recording page (trimmed, split into words if needed, converted for every phone).
+- Words: add words without touching code, one by one or as a list; illustrations are generated in the same style.
+- Family: photo cards of relatives.
+- Invite: the recording link and a prepared WhatsApp message in Turkish, for everyone or per person.
+- Activity: who opened the link, from which kind of phone, and whether each upload succeeded.
 
 ![Recording flow](docs/recorder-flow.jpg)
 
@@ -50,7 +54,7 @@ Children of bilingual families often understand the heritage language but stop s
 - **Back end**: Supabase (Postgres and private storage buckets) through server functions only. Browsers have no direct database access: every table is closed by row level security and all reads and writes go through the server, which checks the secret code.
 - **Audio**: recorded with `MediaRecorder`, converted to mono WAV in the browser so it plays on every phone (iPhones cannot play Ogg/Opus), served by a dedicated route that supports range requests for iOS.
 - **Reliability**: each take is first stored on the phone (IndexedDB), and only leaves the queue when the server confirms it. Every send has a time limit and a fallback transport.
-- **Tests**: Vitest, 50 tests on the pure rules (speech settings, which voice plays, card ordering, endings, upload rules, privacy of family cards).
+- **Tests**: Vitest, 60 tests on the pure rules (speech settings, which voice plays, card ordering, endings, upload rules, privacy of family cards, parent space navigation, audio import).
 
 ```
 src/
@@ -59,7 +63,8 @@ src/
   hooks/                 browser APIs (speech synthesis, recorder, audio playback)
   components/tekrarla/   the child's picture book
   components/recorder/   recording page and parent screens
-  routes/                /, /enregistrer (recording), /voix (parent), audio and image routes
+  components/parent/     parent space (tabs, dashboard)
+  routes/                /, /enregistrer (recording), /voix/* (parent space tabs), audio and image routes
 drizzle/migrations/      database schema history
 ```
 

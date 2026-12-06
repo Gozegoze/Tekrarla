@@ -79,6 +79,8 @@ export async function saveRecording(input: {
   type: string;
   userAgent: string;
   country: string;
+  /** Added from the parent space for this contributor (a voice note they sent). */
+  byParent?: boolean;
 }): Promise<UploadResult> {
   if (!(await isRecordingCode(input.code))) return { ok: false, reason: "code" };
   const note = (event: "upload_ok" | "upload_fail", error = "") =>
@@ -91,6 +93,7 @@ export async function saveRecording(input: {
       error,
       userAgent: input.userAgent,
       country: input.country,
+      byParent: input.byParent ?? false,
     });
   const fail = async (reason: "rejected" | "server", detail: string): Promise<UploadResult> => {
     await note("upload_fail", `${reason}: ${detail}`);

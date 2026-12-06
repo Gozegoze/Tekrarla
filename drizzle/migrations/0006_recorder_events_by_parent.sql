@@ -1,0 +1,2 @@
+ALTER TABLE public.recorder_events ADD COLUMN by_parent boolean NOT NULL DEFAULT false;
+COMMENT ON COLUMN public.recorder_events.by_parent IS 'True when the sound was added from the parent space on behalf of the contributor.';

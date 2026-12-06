@@ -1,13 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { VoicesPage } from "@/components/recorder/VoicesPage";
+import { ParentSpace } from "@/components/parent/ParentSpace";
 
+// The parent space. Its tabs are the child routes; the code screen is shown in their place
+// until the secret code has been entered on this device.
 export const Route = createFileRoute("/voix")({
   head: () => ({
     meta: [
-      { title: "Voix enregistrées · Tekrarla !" },
-      { name: "description", content: "Les voix enregistrées pour l'imagier Tekrarla !" },
+      { title: "Espace parent · Tekrarla !" },
+      { name: "description", content: "L'espace parent de l'imagier Tekrarla !" },
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: VoicesPage,
+  component: ParentSpace,
 });

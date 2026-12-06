@@ -38,7 +38,7 @@ export const uploadRecording = createServerFn({ method: "POST" })
     const fields = z
       .object({ code: codeSchema, cardId: cardIdSchema, name: nameSchema })
       .parse({ code: d.get("code"), cardId: d.get("cardId"), name: d.get("name") ?? "" });
-    return { ...fields, file };
+    return { ...fields, file, byParent: d.get("byParent") === "1" };
   })
   .handler(async ({ data }) =>
     saveRecording({
@@ -47,6 +47,7 @@ export const uploadRecording = createServerFn({ method: "POST" })
       name: data.name,
       bytes: new Uint8Array(await data.file.arrayBuffer()),
       type: data.file.type.slice(0, 120),
+      byParent: data.byParent,
       userAgent: getRequestHeader("user-agent") ?? "",
       country: getRequestHeader("cf-ipcountry") ?? "",
     }),
@@ -64,6 +65,7 @@ export const uploadRecordingAsText = createServerFn({ method: "POST" })
         cardId: cardIdSchema,
         name: nameSchema,
         type: typeSchema,
+        byParent: z.boolean().optional(),
         audio: z
           .string()
           .max(11_200_000)
@@ -81,6 +83,7 @@ export const uploadRecordingAsText = createServerFn({ method: "POST" })
       name: data.name,
       bytes,
       type: data.type,
+      byParent: data.byParent ?? false,
       userAgent: getRequestHeader("user-agent") ?? "",
       country: getRequestHeader("cf-ipcountry") ?? "",
     });

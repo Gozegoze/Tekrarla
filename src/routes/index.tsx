@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ListOrdered, Lock, Mic, Repeat2, Shuffle, Turtle } from "lucide-react";
+import { LockKeyhole, ListOrdered, Lock, Repeat2, Shuffle, Turtle } from "lucide-react";
 import { DEFAULT_CATEGORY_ID, PARENT_TIPS, PARENT_TIPS_TR } from "@/data/words";
 import { useSettings } from "@/hooks/use-settings";
 import { useCardPlayer } from "@/hooks/use-card-player";
@@ -171,7 +171,7 @@ function Index() {
                 />
               ) : null}
               <Link to="/voix" className="toggle" onClick={stop}>
-                <Mic aria-hidden="true" className="size-5" />
+                <LockKeyhole aria-hidden="true" className="size-5" />
                 {t.voices}
               </Link>
               <button

@@ -8,6 +8,7 @@ export type EventInput = {
   mime?: string | undefined;
   size?: number | undefined;
   error?: string | undefined;
+  byParent?: boolean | undefined;
   userAgent: string;
   country: string;
 };
@@ -26,6 +27,7 @@ export async function logRecorderEvent(input: EventInput): Promise<void> {
       user_agent: input.userAgent.slice(0, 400),
       country: input.country.slice(0, 8),
       error: (input.error ?? "").slice(0, 500),
+      by_parent: input.byParent ?? false,
     });
   } catch {
     // the diary is a help, never a reason to fail
@@ -37,7 +39,7 @@ export async function listRecorderEvents(): Promise<RecorderEvent[]> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
     .from("recorder_events")
-    .select("created_at, recorder_name, event, card_id, user_agent, country, error")
+    .select("created_at, recorder_name, event, card_id, user_agent, country, error, by_parent")
     .order("created_at", { ascending: false })
     .limit(2000);
   if (error) throw new Error("list failed");

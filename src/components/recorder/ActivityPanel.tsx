@@ -1,31 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
-import { deviceWords, groupActivity, type RecorderEvent } from "@/lib/activity";
-import { listActivity } from "@/lib/custom-cards.functions";
+import { useMemo } from "react";
+import { useActivity } from "@/hooks/use-activity";
+import { deviceWords, groupActivity } from "@/lib/activity";
 import type { Text } from "@/lib/i18n";
 
 type Props = { t: Text; code: string; onBadCode: () => void };
 
 /** Parent screen: who opened the recording page, on what phone, how many sounds arrived. */
 export function ActivityPanel({ t, code, onBadCode }: Props) {
-  const list = useServerFn(listActivity);
-  const [events, setEvents] = useState<RecorderEvent[]>([]);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
-
-  const load = useCallback(async () => {
-    setStatus("loading");
-    try {
-      const result = await list({ data: { code } });
-      if (!result.ok) return onBadCode();
-      setEvents(result.events);
-      setStatus("ready");
-    } catch {
-      setStatus("error");
-    }
-  }, [list, code, onBadCode]);
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const { events, status, reload: load } = useActivity(code, onBadCode);
 
   const visits = useMemo(() => groupActivity(events), [events]);
   const when = (iso: string) =>
@@ -37,7 +19,7 @@ export function ActivityPanel({ t, code, onBadCode }: Props) {
     });
 
   return (
-    <section className="voices-panel mt-6" aria-labelledby="activity-title">
+    <section className="voices-panel" aria-labelledby="activity-title">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="activity-title" className="text-2xl font-extrabold">
           {t.activityTitle}
@@ -59,6 +41,9 @@ export function ActivityPanel({ t, code, onBadCode }: Props) {
             <li key={visit.key} className="py-2">
               <p className="text-lg leading-tight font-bold">
                 {visit.names.length > 0 ? visit.names.join(", ") : t.noName}
+                {visit.byParent ? (
+                  <span className="ml-2 text-sm font-bold opacity-75">({t.addedByParent})</span>
+                ) : null}
               </p>
               <p className="text-sm font-medium opacity-75">
                 {when(visit.start)} · {phone}
