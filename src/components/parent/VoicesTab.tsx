@@ -90,10 +90,12 @@ export function VoicesTab() {
     cards,
     missingFor,
     setPerson,
+    space,
   } = useParentSpace();
   const { rows, voices, names, status, reload } = recordings;
   const remove = useServerFn(deleteRecording);
   const navigate = useNavigate();
+  const { slug } = space;
   const [confirming, setConfirming] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -107,7 +109,7 @@ export function VoicesTab() {
 
   const play = (filePath: string) => {
     const audio = (audioRef.current ??= new Audio());
-    audio.src = recordingUrl(filePath);
+    audio.src = recordingUrl(filePath, slug);
     void audio.play().catch(() => setNote(t.cannotPlay));
   };
 
@@ -201,7 +203,13 @@ export function VoicesTab() {
                       onClick={(e) => {
                         e.preventDefault();
                         setPerson(name);
-                        void navigate({ to: "/voix/inviter", hash: "notify-title" });
+                        void (slug
+                          ? navigate({
+                              to: "/f/$slug/voix/inviter",
+                              params: { slug },
+                              hash: "notify-title",
+                            })
+                          : navigate({ to: "/voix/inviter", hash: "notify-title" }));
                       }}
                     >
                       {t.nudge}

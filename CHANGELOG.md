@@ -2,6 +2,13 @@
 
 How the project evolved, most recent first. Dates are when each step was built.
 
+## 2026-12-07: "Répète !", the same app in reverse
+- Contributors can create the same app for their own child, who learns French: French words with their article, French animal sounds, French voice, a French recording page, a Turkish parent interface.
+- "Jeu des petits mots": a French grammar game on articles and prepositions (le/la/l', au/à la, dans/sur, du/de la, mon/ma/mes), written and checked by hand like the Turkish one.
+- Several families in one app, each fully isolated. Planned first without code, then built in two phases so the live app never broke; the first family's data and links were checked identical before and after.
+- Punctuation rules per language (non-breaking space before ! ? in French, none in Turkish) and the Turkish possessive ending built from the child's name.
+- "Add a sound for someone": the relative's own card is preselected and the save button says what is missing, after a real user could not find the next step.
+
 ## 2026-12-06: new visual identity
 - Sky-blue identity inspired by gamified learning apps: big coloured category tiles, illustrations in cream circles, round mode buttons, a yellow outline on the card that is speaking.
 - Parent link and language switch moved to a small top-right corner, away from the child. Child mode moved into the parent space.

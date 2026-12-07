@@ -1,4 +1,6 @@
-import { FRAME_EXPLANATION, FRAME_EXPLANATION_TR, type Frame } from "@/data/words";
+import type { Frame } from "@/data/words";
+import { frameExplanation } from "@/lib/content";
+import type { LearnLang } from "@/lib/family-space";
 import type { Lang } from "@/lib/i18n";
 
 type Props = {
@@ -6,10 +8,11 @@ type Props = {
   selected: string;
   onSelect: (id: string) => void;
   lang: Lang;
+  learnLang: LearnLang;
 };
 
 /** Phrase game: one button per sentence frame, then the ending rule of the chosen frame. */
-export function FrameBar({ frames, selected, onSelect, lang }: Props) {
+export function FrameBar({ frames, selected, onSelect, lang, learnLang }: Props) {
   const current = frames.find((frame) => frame.id === selected);
   return (
     <div className="mb-5">
@@ -25,13 +28,14 @@ export function FrameBar({ frames, selected, onSelect, lang }: Props) {
                 onClick={() => onSelect(frame.id)}
                 className="frame-button"
               >
-                <span lang="tr" className="text-lg leading-tight font-extrabold">
+                <span lang={learnLang} className="text-lg leading-tight font-extrabold">
                   {before}
                   <span aria-hidden="true" className="frame-blank" />
                   <span className="sr-only">…</span>
                   {after}
                 </span>
-                {lang === "fr" ? (
+                {/* The translation of the frame helps only a parent who reads the other language. */}
+                {lang !== learnLang ? (
                   <span className="text-sm leading-tight font-bold opacity-80">{frame.fr}</span>
                 ) : null}
               </button>
@@ -44,7 +48,7 @@ export function FrameBar({ frames, selected, onSelect, lang }: Props) {
           <span className="mr-2 inline-block rounded-full bg-accent px-3 py-0.5 font-bold text-accent-foreground">
             {lang === "tr" ? current.ruleTr : current.rule}
           </span>
-          {lang === "tr" ? FRAME_EXPLANATION_TR : FRAME_EXPLANATION}
+          {frameExplanation(learnLang, lang)}
         </p>
       ) : null}
     </div>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RECORDING_REPEAT_PAUSE_MS, pickVoice, type RecordingRow } from "@/lib/recordings";
 import { playableRecording } from "./use-family";
+import { useFamilySpace } from "./use-family-space";
 import { useSpeech } from "./use-speech";
 
 type Options = {
@@ -16,18 +17,19 @@ export type Playable = { cardId: string; parts: readonly string[] };
 // Recordings already downloaded on this device, by file.
 const loaded = new Map<string, Promise<string | null>>();
 
-function load(filePath: string): Promise<string | null> {
-  let pending = loaded.get(filePath);
+function load(filePath: string, slug: string): Promise<string | null> {
+  const key = `${slug}/${filePath}`;
+  let pending = loaded.get(key);
   if (!pending) {
-    pending = playableRecording(filePath)
+    pending = playableRecording(filePath, slug)
       .then((url) => (url ? fetch(url) : Promise.reject(new Error("audio"))))
       .then((response) => (response.ok ? response.blob() : Promise.reject(new Error("audio"))))
       .then((blob) => URL.createObjectURL(blob))
       .catch(() => {
-        loaded.delete(filePath);
+        loaded.delete(key);
         return null;
       });
-    loaded.set(filePath, pending);
+    loaded.set(key, pending);
   }
   return pending;
 }
@@ -38,7 +40,8 @@ function load(filePath: string): Promise<string | null> {
  * "Lent" only changes the phone's voice; "Dire 2 fois" plays a recording twice, 1.5 s apart.
  */
 export function useCardPlayer({ slow, twice, voices, choice }: Options) {
-  const speech = useSpeech({ slow, twice });
+  const { slug, learnLang } = useFamilySpace();
+  const speech = useSpeech({ slow, twice, lang: learnLang });
   const [playingId, setPlayingId] = useState<string | null>(null);
   // Whose voice the last tapped card played (parent info).
   const [lastVoice, setLastVoice] = useState<{ id: string; name: string } | null>(null);
@@ -82,7 +85,7 @@ export function useCardPlayer({ slow, twice, voices, choice }: Options) {
       setLastVoice({ id, name: row.recorder_name });
       // The voice of the next tap is fetched while this one plays.
       const upcoming = pickVoice(list, choice, turn + 1);
-      if (upcoming && upcoming !== row) void load(upcoming.file_path);
+      if (upcoming && upcoming !== row) void load(upcoming.file_path, slug);
       const run = runRef.current;
       // One audio element for the whole visit: phones only let a page play sound it was tapped for.
       const audio = (audioRef.current ??= new Audio());
@@ -93,7 +96,7 @@ export function useCardPlayer({ slow, twice, voices, choice }: Options) {
         setLastVoice(null);
         speechSpeak(id, card.parts);
       };
-      void load(row.file_path).then((url) => {
+      void load(row.file_path, slug).then((url) => {
         if (run !== runRef.current) return;
         if (!url) return fallback();
         let remaining = twice ? 1 : 0;
@@ -115,7 +118,7 @@ export function useCardPlayer({ slow, twice, voices, choice }: Options) {
         start();
       });
     },
-    [halt, voices, choice, speechSpeak, speechStop, twice],
+    [halt, voices, choice, speechSpeak, speechStop, twice, slug],
   );
 
   /** Downloads the recordings of the cards on screen ahead of the first tap. */
@@ -123,10 +126,10 @@ export function useCardPlayer({ slow, twice, voices, choice }: Options) {
     (cardIds: readonly string[]) => {
       for (const cardId of cardIds) {
         const row = pickVoice(voices.get(cardId) ?? [], choice, turnsRef.current.get(cardId) ?? 0);
-        if (row) void load(row.file_path);
+        if (row) void load(row.file_path, slug);
       }
     },
-    [voices, choice],
+    [voices, choice, slug],
   );
 
   useEffect(() => halt, [halt]);

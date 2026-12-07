@@ -1,6 +1,7 @@
-import { createHash, timingSafeEqual } from "crypto";
 import { logRecorderEvent } from "./activity.server";
 import { allCards } from "./cards";
+import { contentFor } from "./content";
+import { familyByCode, familyBySlug, familyFiles, type Family } from "./families.server";
 import { isFamilyCardId } from "./family";
 import {
   cleanName,
@@ -10,28 +11,16 @@ import {
   type RecordingRow,
 } from "./recordings";
 
-const BUCKET = "recordings";
-
-/** True only when the project secret RECORDING_CODE is set and equals the given code. */
-export async function isRecordingCode(code: string): Promise<boolean> {
-  const expected = process.env["RECORDING_CODE"]?.trim();
-  const digest = (value: string) => createHash("sha256").update(value).digest();
-  const ok =
-    !!expected && code.length > 0 && timingSafeEqual(digest(code.trim()), digest(expected));
-  // A wrong code answers slowly, so codes cannot be tried quickly one after another.
-  if (!ok) await new Promise((resolve) => setTimeout(resolve, 400));
-  return ok;
-}
-
 /** A card of the data file, a family card, or a word added from the parent screen. */
-async function isCardId(cardId: string): Promise<boolean> {
-  if (allCards().some((card) => card.id === cardId)) return true;
+async function isCardId(family: Family, cardId: string): Promise<boolean> {
+  const cards = allCards(contentFor(family.learnLang), family.learnLang);
+  if (cards.some((card) => card.id === cardId)) return true;
   if (isFamilyCardId(cardId)) {
     const { isFamilyCardRow } = await import("./family.server");
-    return isFamilyCardRow(cardId);
+    return isFamilyCardRow(family, cardId);
   }
   const { isCustomCardId } = await import("./custom-cards.server");
-  return isCustomCardId(cardId);
+  return isCustomCardId(family, cardId);
 }
 
 export type UploadResult =
@@ -41,6 +30,7 @@ export type UploadResult =
   | { ok: false; reason: "rejected" | "server"; detail: string };
 
 export type UploadErrorReport = {
+  familyId: string;
   source: "server" | "phone";
   message: string;
   mime: string;
@@ -58,6 +48,7 @@ export async function logUploadError(report: UploadErrorReport): Promise<void> {
     );
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin.from("upload_errors").insert({
+      family_id: report.familyId,
       source: report.source,
       message: report.message.slice(0, 500),
       mime: report.mime.slice(0, 120),
@@ -82,9 +73,11 @@ export async function saveRecording(input: {
   /** Added from the parent space for this contributor (a voice note they sent). */
   byParent?: boolean;
 }): Promise<UploadResult> {
-  if (!(await isRecordingCode(input.code))) return { ok: false, reason: "code" };
+  const family = await familyByCode(input.code);
+  if (!family) return { ok: false, reason: "code" };
   const note = (event: "upload_ok" | "upload_fail", error = "") =>
     logRecorderEvent({
+      familyId: family.id,
       event,
       name: input.name,
       cardId: input.cardId,
@@ -98,6 +91,7 @@ export async function saveRecording(input: {
   const fail = async (reason: "rejected" | "server", detail: string): Promise<UploadResult> => {
     await note("upload_fail", `${reason}: ${detail}`);
     await logUploadError({
+      familyId: family.id,
       source: "server",
       message: `${reason}: ${detail}`,
       mime: input.type,
@@ -114,7 +108,7 @@ export async function saveRecording(input: {
     size: input.bytes.byteLength,
     extension: ext,
     name,
-    knownCard: await isCardId(input.cardId),
+    knownCard: await isCardId(family, input.cardId),
   });
   if (problem || !ext) return fail("rejected", problem ?? "not audio");
 
@@ -122,46 +116,49 @@ export async function saveRecording(input: {
   const previous = await supabaseAdmin
     .from("recordings")
     .select("file_path")
+    .eq("family_id", family.id)
     .eq("card_id", input.cardId)
     .eq("recorder_name", name);
   if (previous.error) return fail("server", `read: ${previous.error.message}`);
 
   const unique = crypto.randomUUID().slice(0, 8);
   const filePath = `${input.cardId}-${Date.now().toString(36)}-${unique}.${ext}`;
-  const upload = await supabaseAdmin.storage
-    .from(BUCKET)
-    .upload(filePath, input.bytes, { contentType: mimeForExtension(ext) });
+  const files = await familyFiles(family, "recordings");
+  const upload = await files.upload(filePath, input.bytes, mimeForExtension(ext));
   if (upload.error) return fail("server", `storage: ${upload.error.message}`);
 
-  // One take per card and per contributor: a new take replaces only that person's previous one.
+  // One take per family, card and contributor: a new take replaces only that person's previous one.
   const saved = await supabaseAdmin.from("recordings").upsert(
     {
+      family_id: family.id,
       card_id: input.cardId,
       file_path: filePath,
       recorder_name: name,
       created_at: new Date().toISOString(),
     },
-    { onConflict: "card_id,recorder_name" },
+    { onConflict: "family_id,card_id,recorder_name" },
   );
   if (saved.error) {
-    await supabaseAdmin.storage.from(BUCKET).remove([filePath]);
+    await files.remove([filePath]);
     return fail("server", `save: ${saved.error.message}`);
   }
   const old = previous.data.map((row) => row.file_path).filter((path) => path !== filePath);
-  if (old.length > 0) await supabaseAdmin.storage.from(BUCKET).remove(old);
+  if (old.length > 0) await files.remove(old);
   await note("upload_ok");
   return { ok: true, filePath };
 }
 
 /** A failure seen on the phone itself (no answer, timeout). Only accepted with the code. */
 export async function reportUploadError(
-  input: Omit<UploadErrorReport, "source"> & { code: string; country: string },
+  input: Omit<UploadErrorReport, "source" | "familyId"> & { code: string; country: string },
 ): Promise<{ ok: boolean }> {
-  if (!(await isRecordingCode(input.code))) return { ok: false };
-  await logUploadError({ ...input, source: "phone" });
+  const family = await familyByCode(input.code);
+  if (!family) return { ok: false };
+  await logUploadError({ ...input, familyId: family.id, source: "phone" });
   // A take that got through as text after all is not a failure in the activity list.
   if (!input.message.startsWith("file failed, sent as text")) {
     await logRecorderEvent({
+      familyId: family.id,
       event: "upload_fail",
       name: input.name,
       cardId: input.cardId,
@@ -181,19 +178,23 @@ export async function removeRecording(input: {
   cardId: string;
   name: string;
 }): Promise<{ ok: boolean }> {
-  if (!(await isRecordingCode(input.code))) return { ok: false };
+  const family = await familyByCode(input.code);
+  if (!family) return { ok: false };
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const rows = await supabaseAdmin
     .from("recordings")
     .select("id, file_path")
+    .eq("family_id", family.id)
     .eq("card_id", input.cardId)
     .eq("recorder_name", input.name);
   if (rows.error) throw new Error("delete failed");
   if (rows.data.length > 0) {
-    await supabaseAdmin.storage.from(BUCKET).remove(rows.data.map((row) => row.file_path));
+    const files = await familyFiles(family, "recordings");
+    await files.remove(rows.data.map((row) => row.file_path));
     const deleted = await supabaseAdmin
       .from("recordings")
       .delete()
+      .eq("family_id", family.id)
       .in(
         "id",
         rows.data.map((row) => row.id),
@@ -204,24 +205,20 @@ export async function removeRecording(input: {
 }
 
 /**
- * The list of recorded voices the app shows. The table itself is closed to browsers.
+ * The list of recorded voices a family's app shows. The table itself is closed to browsers.
  * Family cards are left out: their voices are listed with the family token only.
  */
-export async function listRecordingRows(): Promise<RecordingRow[]> {
+export async function listRecordingRows(slug?: string): Promise<RecordingRow[]> {
+  const family = await familyBySlug(slug);
+  if (!family) return [];
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
     .from("recordings")
     .select("card_id, file_path, recorder_name, created_at")
+    .eq("family_id", family.id)
     .not("card_id", "like", "fam-%")
     .order("created_at", { ascending: false })
     .limit(5000);
   if (error) throw new Error("list failed");
   return data;
-}
-
-export async function readRecordingFile(filePath: string): Promise<ArrayBuffer | null> {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin.storage.from(BUCKET).download(filePath);
-  if (error || !data) return null;
-  return data.arrayBuffer();
 }

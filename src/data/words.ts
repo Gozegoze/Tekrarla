@@ -11,6 +11,10 @@
  *  - blob:  a CSS colour, the picture is a big blob of that colour
  *  - balls: a number, the picture is that many balls
  */
+/**
+ * For a family whose child learns French (src/lib/content.ts), the same shape is used with
+ * `tr` holding the learned text (shown big and spoken) and `fr` the helper translation.
+ */
 export type Word = {
   /** Stable name of the card, used to attach its recorded voice. */
   id: string;
@@ -59,6 +63,12 @@ export type FrameItem = {
   /** French sentence. */
   fr: string;
   image?: string;
+  /**
+   * French game only (frames.fr.ts): the small word(s) shown in colour before the noun, and
+   * the full sentence exactly as written. `fr` is then the Turkish meaning.
+   */
+  lead?: string;
+  sentence?: string;
 };
 
 /**

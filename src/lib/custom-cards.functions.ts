@@ -11,7 +11,7 @@ import {
   listCustomCardRows,
   makeCardImage,
 } from "./custom-cards.server";
-import { isRecordingCode } from "./recordings.server";
+import { familyByCode } from "./families.server";
 
 const codeSchema = z.string().trim().min(1).max(200);
 const idSchema = z
@@ -22,9 +22,14 @@ const text = z.string().max(200);
 const cardSchema = z.object({ tr: text, fr: text, sound: text, emoji: z.string().max(32) });
 
 /** The words added from the parent screen. Needed to show them, so anyone may ask. */
-export const listCustomCards = createServerFn({ method: "GET" }).handler(async () =>
-  listCustomCardRows(),
-);
+export const listCustomCards = createServerFn({ method: "GET" })
+  .inputValidator((d) =>
+    z
+      .object({ family: z.string().regex(/^[a-z0-9]{10}$/).optional() })
+      .optional()
+      .parse(d),
+  )
+  .handler(async ({ data }) => listCustomCardRows(data?.family));
 
 export const addCustomCards = createServerFn({ method: "POST" })
   .inputValidator((d) =>
@@ -69,8 +74,10 @@ export const recordRecorderEvent = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data }) => {
-    if (!(await isRecordingCode(data.code))) return { ok: false };
+    const family = await familyByCode(data.code);
+    if (!family) return { ok: false };
     await logRecorderEvent({
+      familyId: family.id,
       event: data.event,
       name: data.name,
       cardId: data.cardId,
@@ -87,6 +94,7 @@ export const recordRecorderEvent = createServerFn({ method: "POST" })
 export const listActivity = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ code: codeSchema }).parse(d))
   .handler(async ({ data }) => {
-    if (!(await isRecordingCode(data.code))) return { ok: false as const };
-    return { ok: true as const, events: await listRecorderEvents() };
+    const family = await familyByCode(data.code);
+    if (!family) return { ok: false as const };
+    return { ok: true as const, events: await listRecorderEvents(family.id) };
   });

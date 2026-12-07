@@ -1,6 +1,9 @@
 // Pure rules for the family cards: real people, their photo and their own voice.
+import { frenchPunctuation } from "./punctuation";
 import type { Category } from "@/data/words";
 import type { RecordCard } from "./cards";
+import { familyTitles } from "./content";
+import { fileBase, type LearnLang } from "./family-space";
 import { cleanName, sameName, type RecordingRow } from "./recordings";
 
 export type FamilyCard = {
@@ -37,21 +40,34 @@ export function isFamilyFile(file: string): boolean {
 }
 
 /** Address of a photo. It only answers a device that holds the family token. */
-export function familyPhotoUrl(photoPath: string): string {
-  return `/api/public/family-photo/${encodeURIComponent(photoPath)}`;
+export function familyPhotoUrl(photoPath: string, slug = ""): string {
+  return `${fileBase(slug)}/family-photo/${encodeURIComponent(photoPath)}`;
 }
 
 export function cleanFamilyText(text: string): string {
   return text.replace(/\s+/g, " ").trim().slice(0, MAX_FAMILY_TEXT);
 }
 
-/** The sentence a person is asked to say when none was written. */
-export function defaultIntro(displayName: string): string {
-  return `Merhaba Elif, ben ${cleanFamilyText(displayName)}!`;
+/**
+ * The sentence a person is asked to say when none was written, in the language the child
+ * learns: "Merhaba Ayla, ben Ayşe abla!" or "Bonjour Léa, c'est Mamie !".
+ */
+export function defaultIntro(displayName: string, childName: string, lang: LearnLang): string {
+  const name = cleanFamilyText(displayName);
+  const child = childName.trim();
+  if (lang === "fr") {
+    return frenchPunctuation(child ? `Bonjour ${child}, c'est ${name} !` : `Bonjour, c'est ${name} !`);
+  }
+  return child ? `Merhaba ${child}, ben ${name}!` : `Merhaba, ben ${name}!`;
 }
-export function introSentence(card: Pick<FamilyCard, "display_name" | "intro_tr">): string {
+export function introSentence(
+  card: Pick<FamilyCard, "display_name" | "intro_tr">,
+  childName: string,
+  lang: LearnLang,
+): string {
   const written = card.intro_tr.replaceAll("{display_name}", card.display_name).trim();
-  return written || defaultIntro(card.display_name);
+  if (written) return lang === "fr" ? frenchPunctuation(written) : written;
+  return defaultIntro(card.display_name, childName, lang);
 }
 
 /** Visible cards in the parent's order. */
@@ -68,15 +84,17 @@ function art(card: FamilyCard, photos: Photos) {
 }
 
 /** The category "Ailem", or null when there is no card to show. */
-export function familyCategory(cards: readonly FamilyCard[], photos: Photos): Category | null {
+export function familyCategory(
+  cards: readonly FamilyCard[],
+  photos: Photos,
+  lang: LearnLang = "tr",
+): Category | null {
   const shown = visibleFamily(cards);
   if (shown.length === 0) return null;
   return {
     id: FAMILY_CATEGORY_ID,
     emoji: "👨‍👩‍👧",
-    tr: "Ailem",
-    fr: "ma famille",
-    hintTr: "gerçek ailemiz",
+    ...familyTitles(lang),
     words: shown.map((card) => ({
       id: card.id,
       tr: card.display_name,
@@ -108,6 +126,8 @@ export function ownRecordCards(
   cards: readonly FamilyCard[],
   who: string,
   photos: Photos,
+  childName = "",
+  lang: LearnLang = "tr",
 ): RecordCard[] {
   if (!cleanName(who)) return [];
   return visibleFamily(cards)
@@ -117,7 +137,7 @@ export function ownRecordCards(
       categoryId: FAMILY_CATEGORY_ID,
       art: art(card, photos),
       title: card.display_name,
-      prompt: introSentence(card),
+      prompt: introSentence(card, childName, lang),
       fr: card.relation_fr,
       own: true,
     }));

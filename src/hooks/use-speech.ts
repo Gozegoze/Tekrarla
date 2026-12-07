@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   REPEAT_PAUSE_MS,
-  SPEECH_LANG,
+  SPEECH_LANGS,
   SPEECH_PITCH,
-  pickTurkishVoice,
+  pickVoiceFor,
   speechRate,
 } from "@/lib/speech";
 import { PART_PAUSE_MS } from "@/lib/cards";
 
 export type VoiceStatus = "checking" | "found" | "missing";
 
-type Options = { slow: boolean; twice: boolean };
+type Options = { slow: boolean; twice: boolean; lang?: keyof typeof SPEECH_LANGS };
 
-export function useSpeech({ slow, twice }: Options) {
+export function useSpeech({ slow, twice, lang = "tr" }: Options) {
   const [voice, setVoice] = useState<SpeechSynthesisVoice | null>(null);
   const [status, setStatus] = useState<VoiceStatus>("checking");
   const [speakingId, setSpeakingId] = useState<string | null>(null);
@@ -29,7 +29,7 @@ export function useSpeech({ slow, twice }: Options) {
     }
     const synth = window.speechSynthesis;
     const load = () => {
-      const found = pickTurkishVoice(synth.getVoices());
+      const found = pickVoiceFor(synth.getVoices(), lang);
       if (found) {
         setVoice(found);
         setStatus("found");
@@ -45,7 +45,7 @@ export function useSpeech({ slow, twice }: Options) {
       synth.removeEventListener("voiceschanged", load);
       clearTimeout(giveUp);
     };
-  }, []);
+  }, [lang]);
 
   const stop = useCallback(() => {
     runRef.current += 1;
@@ -66,7 +66,7 @@ export function useSpeech({ slow, twice }: Options) {
       // Each part is its own sentence, with a short pause between two parts.
       const say = (remaining: number, part: number) => {
         const utterance = new SpeechSynthesisUtterance(parts[part] ?? "");
-        utterance.lang = SPEECH_LANG;
+        utterance.lang = SPEECH_LANGS[lang];
         if (voice) utterance.voice = voice;
         utterance.pitch = SPEECH_PITCH;
         utterance.rate = speechRate(slow);
@@ -90,7 +90,7 @@ export function useSpeech({ slow, twice }: Options) {
       };
       say(twice ? 1 : 0, 0);
     },
-    [voice, slow, twice],
+    [voice, slow, twice, lang],
   );
 
   useEffect(() => stop, [stop]);

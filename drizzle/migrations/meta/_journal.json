@@ -50,6 +50,20 @@
       "when": 1796571969694,
       "tag": "0006_recorder_events_by_parent",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796589158713,
+      "tag": "0007_families_phase_a",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796589734277,
+      "tag": "0008_family_creation_switch",
+      "breakpoints": true
     }
   ]
 }

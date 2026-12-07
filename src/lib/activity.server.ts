@@ -2,6 +2,7 @@ import { cleanName } from "./recordings";
 import type { RecorderEvent, RecorderEventName } from "./activity";
 
 export type EventInput = {
+  familyId: string;
   event: RecorderEventName;
   name?: string | undefined;
   cardId?: string | undefined;
@@ -19,6 +20,7 @@ export async function logRecorderEvent(input: EventInput): Promise<void> {
     const name = cleanName(input.name ?? "");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin.from("recorder_events").insert({
+      family_id: input.familyId,
       event: input.event,
       recorder_name: name || null,
       card_id: (input.cardId ?? "").slice(0, 100),
@@ -35,11 +37,12 @@ export async function logRecorderEvent(input: EventInput): Promise<void> {
 }
 
 /** The latest events, newest first, for the parent's "Activité" list. */
-export async function listRecorderEvents(): Promise<RecorderEvent[]> {
+export async function listRecorderEvents(familyId: string): Promise<RecorderEvent[]> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
     .from("recorder_events")
     .select("created_at, recorder_name, event, card_id, user_agent, country, error, by_parent")
+    .eq("family_id", familyId)
     .order("created_at", { ascending: false })
     .limit(2000);
   if (error) throw new Error("list failed");

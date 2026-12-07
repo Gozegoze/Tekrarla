@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, Outlet } from "@tanstack/react-router";
+import { Outlet } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, LockKeyhole } from "lucide-react";
-import { LAST_NOTIFY_KEY } from "@/components/recorder/NotifyPanel";
+import { AppLink, type AppPage } from "@/components/AppLink";
+import { lastNotifyKey } from "@/components/recorder/NotifyPanel";
+import { useFamilySpace } from "@/hooks/use-family-space";
+import { familyCredential, storageKey } from "@/lib/family-space";
 import { useCards } from "@/hooks/use-cards";
 import { useDocumentLang } from "@/hooks/use-document-lang";
 import { useFamily } from "@/hooks/use-family";
@@ -10,28 +13,29 @@ import { useRecordings } from "@/hooks/use-recordings";
 import { useSettings } from "@/hooks/use-settings";
 import { categoryCards } from "@/lib/cards";
 import { addedSince } from "@/lib/custom-cards";
-import { LANGS, TEXT, type Text } from "@/lib/i18n";
+import { LANGS, textFor, type Text } from "@/lib/i18n";
 import { checkRecordingCode } from "@/lib/recordings.functions";
 import { recordingLink, sameName } from "@/lib/recordings";
 import { ParentSpaceContext, type ParentSpaceValue } from "./context";
 
-const CODE_KEY = "tekrarla:recording-code";
-
 function tabs(t: Text) {
   return [
-    { to: "/voix/tableau", label: t.tabDashboard },
-    { to: "/voix/voix", label: t.tabVoices },
-    { to: "/voix/mots", label: t.tabWords },
-    { to: "/voix/famille", label: t.tabFamily },
-    { to: "/voix/inviter", label: t.tabInvite },
-    { to: "/voix/activite", label: t.tabActivity },
-  ] as const;
+    { page: "tableau", label: t.tabDashboard },
+    { page: "voix-tab", label: t.tabVoices },
+    { page: "mots", label: t.tabWords },
+    { page: "famille", label: t.tabFamily },
+    { page: "inviter", label: t.tabInvite },
+    { page: "activite", label: t.tabActivity },
+  ] satisfies { page: AppPage; label: string }[];
 }
 
 /** The parent space: the code screen first, then the tabs. */
 export function ParentSpace() {
+  const space = useFamilySpace();
+  const { slug } = space;
+  const CODE_KEY = storageKey(slug, "recording-code");
   const { settings, update } = useSettings();
-  const t = TEXT[settings.lang];
+  const t = textFor(settings.lang, space.learnLang);
   useDocumentLang(settings.lang);
   const check = useServerFn(checkRecordingCode);
 
@@ -50,7 +54,7 @@ export function ParentSpace() {
       // no storage: the code is asked again
     }
     if (!kept) return setPhase("locked");
-    void check({ data: { code: kept } })
+    void check({ data: { code: familyCredential(slug, kept) } })
       // Without network the kept code is trusted: the server checks it again on every action.
       .catch(() => ({ ok: true }))
       .then((result) => {
@@ -70,7 +74,7 @@ export function ParentSpace() {
     return () => {
       live = false;
     };
-  }, [check]);
+  }, [check, slug, CODE_KEY]);
 
   const submitCode = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,7 +82,7 @@ export function ParentSpace() {
     if (!value) return;
     setCodeNote(t.checking);
     try {
-      const result = await check({ data: { code: value } });
+      const result = await check({ data: { code: familyCredential(slug, value) } });
       if (!result.ok) return setCodeNote(t.wrongCode);
       try {
         window.localStorage.setItem(CODE_KEY, value);
@@ -102,17 +106,17 @@ export function ParentSpace() {
     } catch {
       // nothing stored
     }
-  }, []);
+  }, [CODE_KEY]);
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <header className="parent-header">
         <div className="mx-auto w-full max-w-3xl px-4 pt-3 pb-5">
           <div className="flex items-center justify-between gap-3">
-            <Link to="/" className="toggle" aria-label={t.back}>
+            <AppLink page="home" className="toggle" aria-label={t.back}>
               <ArrowLeft aria-hidden="true" className="size-5 shrink-0" />
               {t.backShort}
-            </Link>
+            </AppLink>
             <div role="group" aria-label={t.language} className="lang-switch">
               {LANGS.map((code) => (
                 <button
@@ -131,9 +135,9 @@ export function ParentSpace() {
           {phase === "open" ? (
             <nav aria-label={t.tabsLabel} className="parent-tabs mt-4">
               {tabs(t).map((tab) => (
-                <Link key={tab.to} to={tab.to} className="toggle">
+                <AppLink key={tab.page} page={tab.page} className="toggle">
                   {tab.label}
-                </Link>
+                </AppLink>
               ))}
             </nav>
           ) : null}
@@ -186,7 +190,10 @@ export function ParentSpace() {
 type OpenProps = Pick<ParentSpaceValue, "t" | "code" | "forgetCode" | "settings" | "update">;
 
 /** The space itself. Nothing in it is loaded before the code is accepted. */
-function OpenSpace({ t, code, forgetCode, settings, update }: OpenProps) {
+function OpenSpace({ t, code: typedCode, forgetCode, settings, update }: OpenProps) {
+  const space = useFamilySpace();
+  // What the server is sent: the code, marked with the family it belongs to.
+  const code = familyCredential(space.slug, typedCode);
   const recordings = useRecordings();
   const cardsState = useCards();
   // Knowing the code also lets this device see the family cards.
@@ -196,17 +203,21 @@ function OpenSpace({ t, code, forgetCode, settings, update }: OpenProps) {
 
   useEffect(() => {
     try {
-      setSince(window.localStorage.getItem(LAST_NOTIFY_KEY) ?? "");
+      setSince(window.localStorage.getItem(lastNotifyKey(space.slug)) ?? "");
     } catch {
       // counted from the start
     }
-  }, []);
+  }, [space.slug]);
 
   const { categories, custom } = cardsState;
   const { rows, names } = recordings;
   const groups = useMemo(
-    () => categories.map((category) => ({ category, cards: categoryCards(category) })),
-    [categories],
+    () =>
+      categories.map((category) => ({
+        category,
+        cards: categoryCards(category, space.learnLang),
+      })),
+    [categories, space.learnLang],
   );
   const cards = useMemo(() => groups.flatMap((group) => group.cards), [groups]);
   const people = useMemo(() => {
@@ -244,7 +255,8 @@ function OpenSpace({ t, code, forgetCode, settings, update }: OpenProps) {
       groups,
       cards,
       people,
-      link: recordingLink(window.location.origin, code),
+      link: recordingLink(window.location.origin, typedCode, space.slug),
+      space,
       since,
       setSince,
       person,
@@ -257,6 +269,8 @@ function OpenSpace({ t, code, forgetCode, settings, update }: OpenProps) {
       settings,
       update,
       code,
+      typedCode,
+      space,
       forgetCode,
       recordings,
       cardsState,

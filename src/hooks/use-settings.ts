@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { DEFAULT_CATEGORY_ID } from "@/data/words";
 import type { Lang } from "@/lib/i18n";
+import { defaultUiLang, storageKey, type FamilySpace } from "@/lib/family-space";
 import { ALL_VOICES } from "@/lib/recordings";
+import { useFamilySpace } from "./use-family-space";
 
 export type Settings = {
   slow: boolean;
@@ -22,8 +24,6 @@ export type Settings = {
   childName: string;
 };
 
-const STORAGE_KEY = "tekrarla:settings";
-
 const DEFAULTS: Settings = {
   slow: true,
   twice: false,
@@ -37,9 +37,15 @@ const DEFAULTS: Settings = {
   childName: "",
 };
 
-function read(): Settings {
+/** The parent interface starts in the language the family already speaks. */
+function defaultsFor(space: FamilySpace): Settings {
+  return { ...DEFAULTS, lang: defaultUiLang(space.learnLang) };
+}
+
+function read(space: FamilySpace): Settings {
+  const DEFAULTS = defaultsFor(space);
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(storageKey(space.slug, "settings"));
     if (!raw) return DEFAULTS;
     const data: unknown = JSON.parse(raw);
     if (typeof data !== "object" || data === null) return DEFAULTS;
@@ -59,7 +65,7 @@ function read(): Settings {
       frame: typeof frame === "string" ? frame : DEFAULTS.frame,
       wordThenSentence: bool("wordThenSentence"),
       voice: typeof voice === "string" ? voice : DEFAULTS.voice,
-      lang: stored["lang"] === "tr" ? "tr" : "fr",
+      lang: stored["lang"] === "tr" ? "tr" : stored["lang"] === "fr" ? "fr" : DEFAULTS.lang,
       childMode: bool("childMode"),
       childName: typeof childName === "string" ? childName.slice(0, 30) : DEFAULTS.childName,
     };
@@ -70,23 +76,26 @@ function read(): Settings {
 
 /** Parent toggles and last category, remembered on this device. */
 export function useSettings() {
-  const [settings, setSettings] = useState<Settings>(DEFAULTS);
-  const [loaded, setLoaded] = useState(false);
+  const space = useFamilySpace();
+  const [settings, setSettings] = useState<Settings>(() => defaultsFor(space));
+  // The family whose settings were read: nothing is written before that, nor under another family.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const loaded = loadedFor === space.slug;
 
   // Storage is read after the first render so the server and the browser draw the same page.
   useEffect(() => {
-    setSettings(read());
-    setLoaded(true);
-  }, []);
+    setSettings(read(space));
+    setLoadedFor(space.slug);
+  }, [space]);
 
   useEffect(() => {
     if (!loaded) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      window.localStorage.setItem(storageKey(space.slug, "settings"), JSON.stringify(settings));
     } catch {
       // Private browsing: the choices simply last for this visit.
     }
-  }, [settings, loaded]);
+  }, [settings, loaded, space]);
 
   const update = useCallback((patch: Partial<Settings>) => {
     setSettings((prev) => ({ ...prev, ...patch }));

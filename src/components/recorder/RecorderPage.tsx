@@ -10,13 +10,12 @@ import { useRecordings } from "@/hooks/use-recordings";
 import { newCardIds } from "@/lib/custom-cards";
 import { ownRecordCards } from "@/lib/family";
 import { recordRecorderEvent } from "@/lib/custom-cards.functions";
-import {
-  allPending,
-  pendingKey,
-  putPending,
-  removePending,
-  type PendingRecording,
-} from "@/lib/recording-queue";
+import { pendingKey, recordingQueue, type PendingRecording } from "@/lib/recording-queue";
+import { RECORDER_TEXT } from "@/lib/recorder-text";
+import { familyCredential, queueName, storageKey } from "@/lib/family-space";
+import { canCreateFamily } from "@/lib/families.functions";
+import { useFamilySpace } from "@/hooks/use-family-space";
+import { CreateFamily } from "./CreateFamily";
 import {
   checkRecordingCode,
   deleteRecording,
@@ -27,30 +26,26 @@ import {
 import { cleanName, sameName, takeState } from "@/lib/recordings";
 import { useDocumentLang } from "@/hooks/use-document-lang";
 
-const NAME_KEY = "tekrarla:recorder-name";
 const RETRY_MS = 5000;
 // "Kaydedildi!" stays this long, with "Geri al" under it, before the next card.
 const UNDO_MS = 4000;
 // A send that gets no answer is given up after this long, so it never blocks the others.
 // The "not sent yet" banner appears once a take has waited this long.
 const LATE_MS = 8000;
-const PROBLEMS_KEY = "tekrarla:upload-problems";
-// Per contributor: the moment after which added words count as new for them, until all are recorded.
-const newSinceKey = (who: string) => `tekrarla:new-since:${who}`;
 
 type Problem = { cardId: string; name: string; message: string; mime: string; size: number };
 
-function readProblems(): Problem[] {
+function readProblems(key: string): Problem[] {
   try {
-    const list: unknown = JSON.parse(window.localStorage.getItem(PROBLEMS_KEY) ?? "[]");
+    const list: unknown = JSON.parse(window.localStorage.getItem(key) ?? "[]");
     return Array.isArray(list) ? (list as Problem[]) : [];
   } catch {
     return [];
   }
 }
-function writeProblems(list: Problem[]) {
+function writeProblems(key: string, list: Problem[]) {
   try {
-    window.localStorage.setItem(PROBLEMS_KEY, JSON.stringify(list.slice(-20)));
+    window.localStorage.setItem(key, JSON.stringify(list.slice(-20)));
   } catch {
     // fine without storage
   }
@@ -63,66 +58,21 @@ type Phase = "checking" | "invalid" | "unreachable" | "welcome" | "asking" | "de
 type Step =
   "idle" | "listening" | "working" | "playing" | "choose" | "saved" | "confirm" | "deleting";
 
-// This page is for family members who do not read French: every word on it is Turkish.
-const T = {
-  wait: "Bir saniye…",
-  badLink: "Bu bağlantı çalışmıyor.",
-  badLinkHelp: "Bağlantıyı size gönderen kişiden yenisini isteyin.",
-  noNetwork: "İnternet bağlantısı yok.",
-  noNetworkHelp: "Telefonun bağlantısını kontrol edip tekrar deneyin.",
-  retry: "Tekrar dene",
-  micTitle: "Mikrofon",
-  micNote: 'Telefonunuz mikrofon izni isteyecek. Lütfen "İzin ver"e dokunun.',
-  micRefused: "Mikrofon izni verilmedi. Lütfen telefon ayarlarından mikrofona izin verin.",
-  hello: "Merhaba!",
-  helloName: (name: string) => `Merhaba ${name}!`,
-  intro: "Türkçe kelimeleri tek tek sesli okuyacaksınız.",
-  name: "Adınız",
-  nameMissing: "Başlamak için adınızı yazın.",
-  start: "Başla",
-  notMe: "Ben değilim",
-  say: "Söyleyin:",
-  ownCard: "Bu sizin kartınız! Elif için kendinizi tanıtın:",
-  ownTag: "Sizin kartınız",
-  tapToSpeak: "Konuşmak için dokunun",
-  listening: "Dinliyorum… bitince dokunun",
-  unheard: "Sizi duyamadım. Telefona daha yakın konuşun.",
-  playback: "Dinleyin…",
-  good: "Güzel ✓ Kaydet",
-  confirmHelp: 'Kaydınız güzelse kaydetmek için "Güzel ✓ Kaydet" düğmesine dokunun.',
-  again: "Tekrar",
-  saved: "Kaydedildi!",
-  progress: (n: number, total: number) => `${n} / ${total}`,
-  progressLabel: "Kaydedilen kelimeler",
-  offline: "İnternet bağlantısı yok. Birazdan kendiliğinden tekrar denenecek.",
-  review: "Tüm kelimelere tekrar bak",
-  undo: "Geri al",
-  resume: "Devam et",
-  listenMine: "▶ Kaydınızı dinleyin",
-  remove: "🗑 Sil",
-  removeAsk: "Bu kaydı silmek istiyor musunuz?",
-  removeYes: "Evet, sil",
-  removeNo: "Vazgeç",
-  removed: "Silindi.",
-  removeFailed: "Silinemedi. İnternet bağlantısını kontrol edip tekrar deneyin.",
-  recorded: "kaydedildi",
-  finished: "Hepsi bitti! Çok teşekkürler ❤️",
-  keepOpen: "Bu sayfayı biraz daha açık tutun, gönderim bitmek üzere.",
-  canClose: "Bu sayfayı kapatabilirsiniz.",
-  notSent: (n: number) => `${n} kayıt henüz gönderilmedi. Lütfen bu sayfayı açık tutun.`,
-  sendNow: "Şimdi gönder",
-  sending: "Gönderiliyor…",
-  allSent: "Tüm kayıtlar gönderildi ✓",
-  waitingToSend: "henüz gönderilmedi",
-  newWords: (n: number) => `${n} yeni kelime var!`,
-  isNew: "Yeni",
-};
-
 /** The page a family member opens from the secret link: one card at a time, one big button. */
 export function RecorderPage() {
+  const { slug, learnLang } = useFamilySpace();
+  // The page speaks the language of the people who record: the one the child learns.
+  const T = RECORDER_TEXT[learnLang];
+  // Everything kept on this phone is kept per family: names, problems, waiting takes.
+  const NAME_KEY = storageKey(slug, "recorder-name");
+  const PROBLEMS_KEY = storageKey(slug, "upload-problems");
+  // Per contributor: the moment after which added words count as new for them.
+  const newSinceKey = useCallback((who: string) => storageKey(slug, `new-since:${who}`), [slug]);
+  const queue = useMemo(() => recordingQueue(queueName(slug)), [slug]);
+  const { put: putPending, all: allPending, remove: removePending } = queue;
   const { cards: wordCards, status: cardsStatus } = useCards();
   const { rows: wordRows, names, status, reload: reloadWords } = useRecordings();
-  useDocumentLang("tr");
+  useDocumentLang(learnLang);
   const recorder = useRecorder();
   const check = useServerFn(checkRecordingCode);
   const upload = useServerFn(uploadRecording);
@@ -130,6 +80,10 @@ export function RecorderPage() {
   const reportProblem = useServerFn(reportUploadProblem);
   const remove = useServerFn(deleteRecording);
   const tell = useServerFn(recordRecorderEvent);
+  const askCreation = useServerFn(canCreateFamily);
+  // "The same app for my child": offered only when the server says it is open.
+  const [canCreate, setCanCreate] = useState(false);
+  const [creating, setCreating] = useState(false);
 
   const [code, setCode] = useState("");
   // Opening the link with the code lets this phone see the family cards.
@@ -199,12 +153,15 @@ export function RecorderPage() {
     } catch {
       // fine without storage
     }
-  }, [who, typedWho]);
+  }, [who, typedWho, NAME_KEY]);
 
   // A person whose name is on a family card gets that card first, before every word.
   const cards = useMemo(
-    () => [...ownRecordCards(family.cards, who, family.photos), ...wordCards],
-    [family.cards, family.photos, who, wordCards],
+    () => [
+      ...ownRecordCards(family.cards, who, family.photos, family.childName, learnLang),
+      ...wordCards,
+    ],
+    [family.cards, family.photos, family.childName, learnLang, who, wordCards],
   );
   const total = cards.length;
 
@@ -234,16 +191,23 @@ export function RecorderPage() {
             // no storage
           }
           void tell({ data: { code: value, event: "open", name: stored } }).catch(() => undefined);
+          void askCreation()
+            .then((answer) => setCanCreate(answer.open))
+            .catch(() => undefined);
         }
       } catch {
         setPhase("unreachable");
       }
     },
-    [check, tell],
+    [check, tell, askCreation, NAME_KEY],
   );
 
   useEffect(() => {
-    const value = new URLSearchParams(window.location.search).get("code") ?? "";
+    // The code of the link, marked with the family it belongs to.
+    const value = familyCredential(
+      slug,
+      new URLSearchParams(window.location.search).get("code") ?? "",
+    );
     setCode(value);
     try {
       const stored = cleanName(window.localStorage.getItem(NAME_KEY) ?? "");
@@ -263,7 +227,7 @@ export function RecorderPage() {
       })
       .catch(() => undefined)
       .finally(() => setQueueLoaded(true));
-  }, [verify]);
+  }, [verify, slug, NAME_KEY, allPending]);
 
   // ---------- Sending, with automatic retries ----------
   /** Remembers why a send failed, to tell the server as soon as it can be reached. */
@@ -272,8 +236,8 @@ export function RecorderPage() {
     const mark = `${item.key}\n${message}`;
     if (reported.current.has(mark)) return;
     reported.current.add(mark);
-    writeProblems([
-      ...readProblems(),
+    writeProblems(PROBLEMS_KEY, [
+      ...readProblems(PROBLEMS_KEY),
       {
         cardId: item.cardId,
         name: item.name,
@@ -286,10 +250,10 @@ export function RecorderPage() {
     if (!memoryQueue.current.includes(item)) {
       void putPending({ ...item, lastError: message }).catch(() => undefined);
     }
-  }, []);
+  }, [PROBLEMS_KEY, putPending]);
 
   const sendProblems = useCallback(async () => {
-    let list = readProblems();
+    let list = readProblems(PROBLEMS_KEY);
     while (list[0]) {
       const problem = list[0];
       try {
@@ -298,9 +262,9 @@ export function RecorderPage() {
         return;
       }
       list = list.slice(1);
-      writeProblems(list);
+      writeProblems(PROBLEMS_KEY, list);
     }
-  }, [code, reportProblem]);
+  }, [code, reportProblem, PROBLEMS_KEY]);
 
   /** Sends one take. Whatever happens, the take leaves the phone only once the server has it. */
   const sendOne = useCallback(
@@ -422,7 +386,7 @@ export function RecorderPage() {
         }
       }
     },
-    [code, sendOne, sendProblems, reload],
+    [code, sendOne, sendProblems, reload, allPending, removePending],
   );
 
   const hasWaiting = waitingKeys.size > 0;
@@ -505,7 +469,7 @@ export function RecorderPage() {
     const fresh = new Set(newCardIds(cards, since, isDone));
     setNewIds(fresh);
     setIndex(firstUndone(0, isDone, fresh));
-  }, [phase, ready, index, firstUndone, isDone, mine, cards, who]);
+  }, [phase, ready, index, firstUndone, isDone, mine, cards, who, newSinceKey]);
 
   const begin = async () => {
     const typed = cleanName(who || name);
@@ -679,7 +643,7 @@ export function RecorderPage() {
     const src = blob
       ? URL.createObjectURL(blob)
       : row
-        ? await playableRecording(row.file_path)
+        ? await playableRecording(row.file_path, slug)
         : null;
     if (!src) return;
     const audio = (listenRef.current ??= new Audio());
@@ -711,7 +675,7 @@ export function RecorderPage() {
 
   // ---------- Screens ----------
   const shell = (children: React.ReactNode) => (
-    <main lang="tr" className="recorder-page">
+    <main lang={learnLang} className="recorder-page">
       <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col items-center px-5 py-6 text-center">
         {children}
       </div>
@@ -754,6 +718,27 @@ export function RecorderPage() {
         {T.newWords(newCount)}
       </p>
     ) : null;
+
+  // A soft card: starting to record stays the main action of the screen.
+  const createCard = canCreate ? (
+    <aside className="recorder-create" data-testid="create-card">
+      <p>{T.createTeaser}</p>
+      <button type="button" className="recorder-link" onClick={() => setCreating(true)}>
+        {T.createHow}
+      </button>
+    </aside>
+  ) : null;
+  if (creating) {
+    return shell(
+      <CreateFamily
+        T={T}
+        code={code}
+        learnLang={learnLang}
+        name={who || name}
+        onClose={() => setCreating(false)}
+      />,
+    );
+  }
 
   if (phase === "checking") return message(T.wait);
   if (phase === "invalid") return message(T.badLink, T.badLinkHelp);
@@ -814,6 +799,7 @@ export function RecorderPage() {
         <button type="submit" className="recorder-button recorder-button-huge">
           {T.start}
         </button>
+        {createCard}
         <p className="text-xl leading-snug font-medium">{T.micNote}</p>
         {who ? (
           <button type="button" className="recorder-link self-center" onClick={notMe}>
@@ -906,6 +892,7 @@ export function RecorderPage() {
           </p>
         </div>
         {reviewLink}
+        {createCard ? <div className="mt-4 w-full">{createCard}</div> : null}
       </>,
     );
   }
@@ -936,7 +923,7 @@ export function RecorderPage() {
           <CardArt key={card.id} art={card.art} eager />
         </div>
         {card.own ? (
-          <p className="recorder-own">{T.ownCard}</p>
+          <p className="recorder-own">{T.ownCard(family.childName)}</p>
         ) : (
           <p className="text-xl font-bold">{T.say}</p>
         )}

@@ -1,5 +1,6 @@
 // Pure rules for the words a parent adds from the parent screen (table custom_cards).
 import type { Category, Word } from "@/data/words";
+import { fileBase } from "./family-space";
 
 export type CustomCard = {
   id: string;
@@ -23,8 +24,8 @@ export const MAX_CARDS_AT_ONCE = 30;
 export const CARD_IMAGE_PATTERN = /^[a-z0-9-]{1,120}\.webp$/;
 
 /** Address of a generated picture, served by the app itself. */
-export function cardImageUrl(imagePath: string): string {
-  return `/api/public/image/${encodeURIComponent(imagePath)}`;
+export function cardImageUrl(imagePath: string, slug = ""): string {
+  return `${fileBase(slug)}/image/${encodeURIComponent(imagePath)}`;
 }
 
 /** Words can be added to every category except the phrase game, whose endings are written by hand. */
@@ -61,7 +62,7 @@ export function parseBulk(text: string, emoji: string): { cards: NewCard[]; skip
   return { cards, skipped };
 }
 
-function toWord(card: CustomCard, category: Category): Word {
+function toWord(card: CustomCard, category: Category, slug: string): Word {
   return {
     id: card.id,
     emoji: card.emoji || category.emoji,
@@ -69,7 +70,7 @@ function toWord(card: CustomCard, category: Category): Word {
     fr: card.fr,
     addedAt: card.created_at,
     ...(card.sound ? { sound: card.sound } : {}),
-    ...(card.image_path ? { imageUrl: cardImageUrl(card.image_path) } : {}),
+    ...(card.image_path ? { imageUrl: cardImageUrl(card.image_path, slug) } : {}),
   };
 }
 
@@ -77,6 +78,7 @@ function toWord(card: CustomCard, category: Category): Word {
 export function withCustomCards(
   categories: readonly Category[],
   custom: readonly CustomCard[],
+  slug = "",
 ): Category[] {
   const shown = custom
     .filter((card) => !card.hidden)
@@ -93,7 +95,7 @@ export function withCustomCards(
     const extra = shown.filter((card) => card.category_id === category.id && !known.has(card.id));
     return extra.length === 0
       ? category
-      : { ...category, words: [...category.words, ...extra.map((c) => toWord(c, category))] };
+      : { ...category, words: [...category.words, ...extra.map((c) => toWord(c, category, slug))] };
   });
 }
 

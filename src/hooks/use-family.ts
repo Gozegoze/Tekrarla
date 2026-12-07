@@ -2,10 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { familyPhotoUrl, isFamilyFile, type FamilyCard } from "@/lib/family";
 import { getFamilyToken, listFamily } from "@/lib/family.functions";
+import { familyCredential, storageKey } from "@/lib/family-space";
 import { recordingUrl, type RecordingRow } from "@/lib/recordings";
+import { useFamilySpace } from "./use-family-space";
 
-const TOKEN_KEY = "tekrarla:family-token";
-const CODE_KEY = "tekrarla:recording-code";
+/** Where a family's token and code are kept on this device. */
+const tokenKey = (slug: string) => storageKey(slug, "family-token");
+const codeKey = (slug: string) => storageKey(slug, "recording-code");
 
 function stored(key: string): string {
   try {
@@ -14,10 +17,10 @@ function stored(key: string): string {
     return "";
   }
 }
-function storeToken(token: string) {
+function storeToken(slug: string, token: string) {
   try {
-    if (token) window.localStorage.setItem(TOKEN_KEY, token);
-    else window.localStorage.removeItem(TOKEN_KEY);
+    if (token) window.localStorage.setItem(tokenKey(slug), token);
+    else window.localStorage.removeItem(tokenKey(slug));
   } catch {
     // kept for this visit only
   }
@@ -27,10 +30,10 @@ function storeToken(token: string) {
 const blobs = new Map<string, Promise<string | null>>();
 
 /** Downloads a photo or a family recording with the token, as an address this page can show. */
-function privateFile(url: string): Promise<string | null> {
+function privateFile(url: string, slug: string): Promise<string | null> {
   let pending = blobs.get(url);
   if (!pending) {
-    pending = fetch(url, { headers: { Authorization: `Bearer ${stored(TOKEN_KEY)}` } })
+    pending = fetch(url, { headers: { Authorization: `Bearer ${stored(tokenKey(slug))}` } })
       .then((response) => (response.ok ? response.blob() : Promise.reject(new Error("private"))))
       .then((blob) => URL.createObjectURL(blob))
       .catch(() => {
@@ -43,9 +46,9 @@ function privateFile(url: string): Promise<string | null> {
 }
 
 /** An address that plays a recording: family recordings are fetched with the token first. */
-export function playableRecording(filePath: string): Promise<string | null> {
-  const url = recordingUrl(filePath);
-  return isFamilyFile(filePath) ? privateFile(url) : Promise.resolve(url);
+export function playableRecording(filePath: string, slug = ""): Promise<string | null> {
+  const url = recordingUrl(filePath, slug);
+  return isFamilyFile(filePath) ? privateFile(url, slug) : Promise.resolve(url);
 }
 
 /**
@@ -53,6 +56,9 @@ export function playableRecording(filePath: string): Promise<string | null> {
  * first time it knows the secret code (parent screen or recording link). Without it, nothing.
  */
 export function useFamily(code?: string) {
+  const { slug } = useFamilySpace();
+  // The child's first name comes with the family cards: it is as private as they are.
+  const [childName, setChildName] = useState("");
   const [cards, setCards] = useState<FamilyCard[]>([]);
   const [rows, setRows] = useState<RecordingRow[]>([]);
   // Photos downloaded so far: photo path to an address this page can show.
@@ -63,14 +69,14 @@ export function useFamily(code?: string) {
 
   const reload = useCallback(async () => {
     try {
-      let token = stored(TOKEN_KEY);
+      let token = stored(tokenKey(slug));
       let result = token ? await list({ data: { token } }) : null;
       if (!result?.ok) {
         // No token, or the secret code changed since: a device that knows the code gets one.
-        const known = code || stored(CODE_KEY);
+        const known = code || familyCredential(slug, stored(codeKey(slug)));
         const issued = known ? await ask({ data: { code: known } }) : null;
         token = issued?.ok ? issued.token : "";
-        storeToken(token);
+        storeToken(slug, token);
         result = token ? await list({ data: { token } }) : null;
       }
       if (!result?.ok) {
@@ -80,12 +86,13 @@ export function useFamily(code?: string) {
       }
       setCards(result.cards);
       setRows(result.recordings);
+      setChildName(result.childName);
       setStatus("ready");
     } catch {
       // Without them the app still works with its other cards.
       setStatus("none");
     }
-  }, [ask, list, code]);
+  }, [ask, list, code, slug]);
 
   useEffect(() => {
     void reload();
@@ -96,17 +103,17 @@ export function useFamily(code?: string) {
     for (const card of cards) {
       const path = card.photo_path;
       if (!path) continue;
-      void privateFile(familyPhotoUrl(path)).then((url) => {
+      void privateFile(familyPhotoUrl(path, slug), slug).then((url) => {
         if (live && url) setPhotos((prev) => (prev[path] === url ? prev : { ...prev, [path]: url }));
       });
     }
     return () => {
       live = false;
     };
-  }, [cards]);
+  }, [cards, slug]);
 
   return useMemo(
-    () => ({ cards, rows, photos, status, reload }),
-    [cards, rows, photos, status, reload],
+    () => ({ cards, rows, photos, status, reload, childName }),
+    [cards, rows, photos, status, reload, childName],
   );
 }

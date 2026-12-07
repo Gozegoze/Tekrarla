@@ -19,6 +19,7 @@ export type Database = {
           category_id: string
           created_at: string
           emoji: string
+          family_id: string
           fr: string
           hidden: boolean
           id: string
@@ -32,6 +33,7 @@ export type Database = {
           category_id: string
           created_at?: string
           emoji?: string
+          family_id?: string
           fr?: string
           hidden?: boolean
           id: string
@@ -44,6 +46,7 @@ export type Database = {
           category_id?: string
           created_at?: string
           emoji?: string
+          family_id?: string
           fr?: string
           hidden?: boolean
           id?: string
@@ -52,12 +55,64 @@ export type Database = {
           sound?: string
           tr?: string
         }
+        Relationships: [
+          {
+            foreignKeyName: "custom_cards_family_id_fkey"
+            columns: ["family_id"]
+            isOneToOne: false
+            referencedRelation: "families"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      families: {
+        Row: {
+          child_name: string
+          code_hash: string | null
+          code_salt: string | null
+          created_at: string
+          created_by_family_id: string | null
+          created_by_name: string
+          disabled: boolean
+          id: string
+          learn_lang: string
+          parent_name: string
+          slug: string
+        }
+        ComputedFields: never
+        Insert: {
+          child_name?: string
+          code_hash?: string | null
+          code_salt?: string | null
+          created_at?: string
+          created_by_family_id?: string | null
+          created_by_name?: string
+          disabled?: boolean
+          id: string
+          learn_lang: string
+          parent_name?: string
+          slug: string
+        }
+        Update: {
+          child_name?: string
+          code_hash?: string | null
+          code_salt?: string | null
+          created_at?: string
+          created_by_family_id?: string | null
+          created_by_name?: string
+          disabled?: boolean
+          id?: string
+          learn_lang?: string
+          parent_name?: string
+          slug?: string
+        }
         Relationships: []
       }
       family_cards: {
         Row: {
           created_at: string
           display_name: string
+          family_id: string
           hidden: boolean
           id: string
           intro_tr: string
@@ -70,6 +125,7 @@ export type Database = {
         Insert: {
           created_at?: string
           display_name: string
+          family_id?: string
           hidden?: boolean
           id: string
           intro_tr?: string
@@ -81,6 +137,7 @@ export type Database = {
         Update: {
           created_at?: string
           display_name?: string
+          family_id?: string
           hidden?: boolean
           id?: string
           intro_tr?: string
@@ -89,7 +146,15 @@ export type Database = {
           relation_fr?: string
           sort_order?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "family_cards_family_id_fkey"
+            columns: ["family_id"]
+            isOneToOne: false
+            referencedRelation: "families"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       recorder_events: {
         Row: {
@@ -99,6 +164,7 @@ export type Database = {
           created_at: string
           error: string
           event: string
+          family_id: string
           id: string
           mime: string
           recorder_name: string | null
@@ -113,6 +179,7 @@ export type Database = {
           created_at?: string
           error?: string
           event: string
+          family_id?: string
           id?: string
           mime?: string
           recorder_name?: string | null
@@ -126,18 +193,28 @@ export type Database = {
           created_at?: string
           error?: string
           event?: string
+          family_id?: string
           id?: string
           mime?: string
           recorder_name?: string | null
           size?: number
           user_agent?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "recorder_events_family_id_fkey"
+            columns: ["family_id"]
+            isOneToOne: false
+            referencedRelation: "families"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       recordings: {
         Row: {
           card_id: string
           created_at: string
+          family_id: string
           file_path: string
           id: string
           recorder_name: string
@@ -146,6 +223,7 @@ export type Database = {
         Insert: {
           card_id: string
           created_at?: string
+          family_id?: string
           file_path: string
           id?: string
           recorder_name?: string
@@ -153,16 +231,26 @@ export type Database = {
         Update: {
           card_id?: string
           created_at?: string
+          family_id?: string
           file_path?: string
           id?: string
           recorder_name?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "recordings_family_id_fkey"
+            columns: ["family_id"]
+            isOneToOne: false
+            referencedRelation: "families"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       upload_errors: {
         Row: {
           card_id: string
           created_at: string
+          family_id: string
           id: string
           message: string
           mime: string
@@ -175,6 +263,7 @@ export type Database = {
         Insert: {
           card_id?: string
           created_at?: string
+          family_id?: string
           id?: string
           message?: string
           mime?: string
@@ -186,6 +275,7 @@ export type Database = {
         Update: {
           card_id?: string
           created_at?: string
+          family_id?: string
           id?: string
           message?: string
           mime?: string
@@ -194,14 +284,25 @@ export type Database = {
           source?: string
           user_agent?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "upload_errors_family_id_fkey"
+            columns: ["family_id"]
+            isOneToOne: false
+            referencedRelation: "families"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      family_creation_open: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

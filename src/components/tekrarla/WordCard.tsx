@@ -1,6 +1,9 @@
+import { punctuate } from "@/lib/punctuation";
 import { useRef } from "react";
 import type { Frame, FrameItem, Word } from "@/data/words";
-import { frameSentence, type CardArtData } from "@/lib/cards";
+import { frameSentence, leadAndNoun, type CardArtData } from "@/lib/cards";
+import { otherLang } from "@/lib/family-space";
+import { useFamilySpace } from "@/hooks/use-family-space";
 import { cn } from "@/lib/utils";
 import { CardArt } from "./CardArt";
 
@@ -76,22 +79,23 @@ function CardShell({
 
 /** Picture, Turkish word, French translation. */
 export function WordCard({ word, phrase, ...state }: CardState & { word: Word; phrase?: boolean }) {
+  const { learnLang } = useFamilySpace();
   return (
     <CardShell art={word} label={`${word.tr}, ${word.fr}`} {...state}>
       <span
-        lang="tr"
+        lang={learnLang}
         className={phrase ? "card-word card-word-phrase" : "card-word"}
         style={{ "--chars": Math.max(word.tr.length, 4) } as React.CSSProperties}
       >
         {word.tr}
       </span>
       {word.sound ? (
-        <span lang="tr" className="card-sound">
+        <span lang={learnLang} className="card-sound">
           {word.sound}
         </span>
       ) : null}
-      <span lang="fr" className="card-fr">
-        {word.fr}
+      <span lang={otherLang(learnLang)} className="card-fr">
+        {punctuate(word.fr, otherLang(learnLang))}
       </span>
     </CardShell>
   );
@@ -103,25 +107,38 @@ export function FrameCard({
   item,
   ...state
 }: CardState & { frame: Frame; item: FrameItem }) {
+  const { learnLang } = useFamilySpace();
   const sentence = frameSentence(frame, item);
-  const chars = item.root.length + item.ending.length;
+  // French game: the small word(s) come before the noun, exactly as written in the data.
+  const lead = item.lead;
+  const chars = lead ? leadAndNoun(item).length : item.root.length + item.ending.length;
   return (
     <CardShell art={item} label={`${sentence}, ${item.fr}`} {...state}>
       <span
-        lang="tr"
+        lang={learnLang}
         className="card-word"
         style={{ "--chars": Math.max(chars + 2, 5) } as React.CSSProperties}
       >
         <span className="card-word-pill">
-          {item.root}
-          <span className="card-ending">{item.ending}</span>
+          {lead ? (
+            <>
+              <span className="card-ending">{lead}</span>
+              {lead.endsWith("'") ? "" : " "}
+              {item.root}
+            </>
+          ) : (
+            <>
+              {item.root}
+              <span className="card-ending">{item.ending}</span>
+            </>
+          )}
         </span>
       </span>
-      <span lang="tr" className="card-sentence">
+      <span lang={learnLang} className="card-sentence">
         {sentence}
       </span>
-      <span lang="fr" className="card-fr">
-        {item.fr}
+      <span lang={otherLang(learnLang)} className="card-fr">
+        {punctuate(item.fr, otherLang(learnLang))}
       </span>
     </CardShell>
   );

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as EnregistrerRouteImport } from './routes/enregistrer'
 import { Route as VoixRouteImport } from './routes/voix'
+import { Route as FSlugRouteImport } from './routes/f.$slug'
 import { Route as VoixIndexRouteImport } from './routes/voix.index'
 import { Route as VoixActiviteRouteImport } from './routes/voix.activite'
 import { Route as VoixFamilleRouteImport } from './routes/voix.famille'
@@ -19,9 +20,22 @@ import { Route as VoixInviterRouteImport } from './routes/voix.inviter'
 import { Route as VoixMotsRouteImport } from './routes/voix.mots'
 import { Route as VoixTableauRouteImport } from './routes/voix.tableau'
 import { Route as VoixVoixRouteImport } from './routes/voix.voix'
+import { Route as FSlugIndexRouteImport } from './routes/f.$slug.index'
+import { Route as FSlugEnregistrerRouteImport } from './routes/f.$slug.enregistrer'
+import { Route as FSlugVoixRouteImport } from './routes/f.$slug.voix'
 import { Route as ApiPublicAudioFileRouteImport } from './routes/api/public/audio.$file'
 import { Route as ApiPublicFamilyPhotoFileRouteImport } from './routes/api/public/family-photo.$file'
 import { Route as ApiPublicImageFileRouteImport } from './routes/api/public/image.$file'
+import { Route as FSlugVoixIndexRouteImport } from './routes/f.$slug.voix.index'
+import { Route as FSlugVoixActiviteRouteImport } from './routes/f.$slug.voix.activite'
+import { Route as FSlugVoixFamilleRouteImport } from './routes/f.$slug.voix.famille'
+import { Route as FSlugVoixInviterRouteImport } from './routes/f.$slug.voix.inviter'
+import { Route as FSlugVoixMotsRouteImport } from './routes/f.$slug.voix.mots'
+import { Route as FSlugVoixTableauRouteImport } from './routes/f.$slug.voix.tableau'
+import { Route as FSlugVoixVoixRouteImport } from './routes/f.$slug.voix.voix'
+import { Route as ApiPublicFSlugAudioFileRouteImport } from './routes/api/public/f.$slug.audio.$file'
+import { Route as ApiPublicFSlugFamilyPhotoFileRouteImport } from './routes/api/public/f.$slug.family-photo.$file'
+import { Route as ApiPublicFSlugImageFileRouteImport } from './routes/api/public/f.$slug.image.$file'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -36,6 +50,11 @@ const EnregistrerRoute = EnregistrerRouteImport.update({
 const VoixRoute = VoixRouteImport.update({
   id: '/voix',
   path: '/voix',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FSlugRoute = FSlugRouteImport.update({
+  id: '/f/$slug',
+  path: '/f/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VoixIndexRoute = VoixIndexRouteImport.update({
@@ -73,6 +92,21 @@ const VoixVoixRoute = VoixVoixRouteImport.update({
   path: '/voix',
   getParentRoute: () => VoixRoute,
 } as any)
+const FSlugIndexRoute = FSlugIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => FSlugRoute,
+} as any)
+const FSlugEnregistrerRoute = FSlugEnregistrerRouteImport.update({
+  id: '/enregistrer',
+  path: '/enregistrer',
+  getParentRoute: () => FSlugRoute,
+} as any)
+const FSlugVoixRoute = FSlugVoixRouteImport.update({
+  id: '/voix',
+  path: '/voix',
+  getParentRoute: () => FSlugRoute,
+} as any)
 const ApiPublicAudioFileRoute = ApiPublicAudioFileRouteImport.update({
   id: '/api/public/audio/$file',
   path: '/api/public/audio/$file',
@@ -89,11 +123,63 @@ const ApiPublicImageFileRoute = ApiPublicImageFileRouteImport.update({
   path: '/api/public/image/$file',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FSlugVoixIndexRoute = FSlugVoixIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => FSlugVoixRoute,
+} as any)
+const FSlugVoixActiviteRoute = FSlugVoixActiviteRouteImport.update({
+  id: '/activite',
+  path: '/activite',
+  getParentRoute: () => FSlugVoixRoute,
+} as any)
+const FSlugVoixFamilleRoute = FSlugVoixFamilleRouteImport.update({
+  id: '/famille',
+  path: '/famille',
+  getParentRoute: () => FSlugVoixRoute,
+} as any)
+const FSlugVoixInviterRoute = FSlugVoixInviterRouteImport.update({
+  id: '/inviter',
+  path: '/inviter',
+  getParentRoute: () => FSlugVoixRoute,
+} as any)
+const FSlugVoixMotsRoute = FSlugVoixMotsRouteImport.update({
+  id: '/mots',
+  path: '/mots',
+  getParentRoute: () => FSlugVoixRoute,
+} as any)
+const FSlugVoixTableauRoute = FSlugVoixTableauRouteImport.update({
+  id: '/tableau',
+  path: '/tableau',
+  getParentRoute: () => FSlugVoixRoute,
+} as any)
+const FSlugVoixVoixRoute = FSlugVoixVoixRouteImport.update({
+  id: '/voix',
+  path: '/voix',
+  getParentRoute: () => FSlugVoixRoute,
+} as any)
+const ApiPublicFSlugAudioFileRoute = ApiPublicFSlugAudioFileRouteImport.update({
+  id: '/api/public/f/$slug/audio/$file',
+  path: '/api/public/f/$slug/audio/$file',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicFSlugFamilyPhotoFileRoute =
+  ApiPublicFSlugFamilyPhotoFileRouteImport.update({
+    id: '/api/public/f/$slug/family-photo/$file',
+    path: '/api/public/f/$slug/family-photo/$file',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicFSlugImageFileRoute = ApiPublicFSlugImageFileRouteImport.update({
+  id: '/api/public/f/$slug/image/$file',
+  path: '/api/public/f/$slug/image/$file',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/enregistrer': typeof EnregistrerRoute
   '/voix': typeof VoixRouteWithChildren
+  '/f/$slug': typeof FSlugRouteWithChildren
   '/voix/activite': typeof VoixActiviteRoute
   '/voix/famille': typeof VoixFamilleRoute
   '/voix/inviter': typeof VoixInviterRoute
@@ -101,9 +187,22 @@ export interface FileRoutesByFullPath {
   '/voix/tableau': typeof VoixTableauRoute
   '/voix/voix': typeof VoixVoixRoute
   '/voix/': typeof VoixIndexRoute
+  '/f/$slug/enregistrer': typeof FSlugEnregistrerRoute
+  '/f/$slug/voix': typeof FSlugVoixRouteWithChildren
+  '/f/$slug/': typeof FSlugIndexRoute
   '/api/public/audio/$file': typeof ApiPublicAudioFileRoute
   '/api/public/family-photo/$file': typeof ApiPublicFamilyPhotoFileRoute
   '/api/public/image/$file': typeof ApiPublicImageFileRoute
+  '/f/$slug/voix/activite': typeof FSlugVoixActiviteRoute
+  '/f/$slug/voix/famille': typeof FSlugVoixFamilleRoute
+  '/f/$slug/voix/inviter': typeof FSlugVoixInviterRoute
+  '/f/$slug/voix/mots': typeof FSlugVoixMotsRoute
+  '/f/$slug/voix/tableau': typeof FSlugVoixTableauRoute
+  '/f/$slug/voix/voix': typeof FSlugVoixVoixRoute
+  '/f/$slug/voix/': typeof FSlugVoixIndexRoute
+  '/api/public/f/$slug/audio/$file': typeof ApiPublicFSlugAudioFileRoute
+  '/api/public/f/$slug/family-photo/$file': typeof ApiPublicFSlugFamilyPhotoFileRoute
+  '/api/public/f/$slug/image/$file': typeof ApiPublicFSlugImageFileRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -115,15 +214,28 @@ export interface FileRoutesByTo {
   '/voix/tableau': typeof VoixTableauRoute
   '/voix/voix': typeof VoixVoixRoute
   '/voix': typeof VoixIndexRoute
+  '/f/$slug/enregistrer': typeof FSlugEnregistrerRoute
+  '/f/$slug': typeof FSlugIndexRoute
   '/api/public/audio/$file': typeof ApiPublicAudioFileRoute
   '/api/public/family-photo/$file': typeof ApiPublicFamilyPhotoFileRoute
   '/api/public/image/$file': typeof ApiPublicImageFileRoute
+  '/f/$slug/voix/activite': typeof FSlugVoixActiviteRoute
+  '/f/$slug/voix/famille': typeof FSlugVoixFamilleRoute
+  '/f/$slug/voix/inviter': typeof FSlugVoixInviterRoute
+  '/f/$slug/voix/mots': typeof FSlugVoixMotsRoute
+  '/f/$slug/voix/tableau': typeof FSlugVoixTableauRoute
+  '/f/$slug/voix/voix': typeof FSlugVoixVoixRoute
+  '/f/$slug/voix': typeof FSlugVoixIndexRoute
+  '/api/public/f/$slug/audio/$file': typeof ApiPublicFSlugAudioFileRoute
+  '/api/public/f/$slug/family-photo/$file': typeof ApiPublicFSlugFamilyPhotoFileRoute
+  '/api/public/f/$slug/image/$file': typeof ApiPublicFSlugImageFileRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/enregistrer': typeof EnregistrerRoute
   '/voix': typeof VoixRouteWithChildren
+  '/f/$slug': typeof FSlugRouteWithChildren
   '/voix/activite': typeof VoixActiviteRoute
   '/voix/famille': typeof VoixFamilleRoute
   '/voix/inviter': typeof VoixInviterRoute
@@ -131,9 +243,22 @@ export interface FileRoutesById {
   '/voix/tableau': typeof VoixTableauRoute
   '/voix/voix': typeof VoixVoixRoute
   '/voix/': typeof VoixIndexRoute
+  '/f/$slug/enregistrer': typeof FSlugEnregistrerRoute
+  '/f/$slug/voix': typeof FSlugVoixRouteWithChildren
+  '/f/$slug/': typeof FSlugIndexRoute
   '/api/public/audio/$file': typeof ApiPublicAudioFileRoute
   '/api/public/family-photo/$file': typeof ApiPublicFamilyPhotoFileRoute
   '/api/public/image/$file': typeof ApiPublicImageFileRoute
+  '/f/$slug/voix/activite': typeof FSlugVoixActiviteRoute
+  '/f/$slug/voix/famille': typeof FSlugVoixFamilleRoute
+  '/f/$slug/voix/inviter': typeof FSlugVoixInviterRoute
+  '/f/$slug/voix/mots': typeof FSlugVoixMotsRoute
+  '/f/$slug/voix/tableau': typeof FSlugVoixTableauRoute
+  '/f/$slug/voix/voix': typeof FSlugVoixVoixRoute
+  '/f/$slug/voix/': typeof FSlugVoixIndexRoute
+  '/api/public/f/$slug/audio/$file': typeof ApiPublicFSlugAudioFileRoute
+  '/api/public/f/$slug/family-photo/$file': typeof ApiPublicFSlugFamilyPhotoFileRoute
+  '/api/public/f/$slug/image/$file': typeof ApiPublicFSlugImageFileRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -141,6 +266,7 @@ export interface FileRouteTypes {
     | '/'
     | '/enregistrer'
     | '/voix'
+    | '/f/$slug'
     | '/voix/activite'
     | '/voix/famille'
     | '/voix/inviter'
@@ -148,9 +274,22 @@ export interface FileRouteTypes {
     | '/voix/tableau'
     | '/voix/voix'
     | '/voix/'
+    | '/f/$slug/enregistrer'
+    | '/f/$slug/voix'
+    | '/f/$slug/'
     | '/api/public/audio/$file'
     | '/api/public/family-photo/$file'
     | '/api/public/image/$file'
+    | '/f/$slug/voix/activite'
+    | '/f/$slug/voix/famille'
+    | '/f/$slug/voix/inviter'
+    | '/f/$slug/voix/mots'
+    | '/f/$slug/voix/tableau'
+    | '/f/$slug/voix/voix'
+    | '/f/$slug/voix/'
+    | '/api/public/f/$slug/audio/$file'
+    | '/api/public/f/$slug/family-photo/$file'
+    | '/api/public/f/$slug/image/$file'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -162,14 +301,27 @@ export interface FileRouteTypes {
     | '/voix/tableau'
     | '/voix/voix'
     | '/voix'
+    | '/f/$slug/enregistrer'
+    | '/f/$slug'
     | '/api/public/audio/$file'
     | '/api/public/family-photo/$file'
     | '/api/public/image/$file'
+    | '/f/$slug/voix/activite'
+    | '/f/$slug/voix/famille'
+    | '/f/$slug/voix/inviter'
+    | '/f/$slug/voix/mots'
+    | '/f/$slug/voix/tableau'
+    | '/f/$slug/voix/voix'
+    | '/f/$slug/voix'
+    | '/api/public/f/$slug/audio/$file'
+    | '/api/public/f/$slug/family-photo/$file'
+    | '/api/public/f/$slug/image/$file'
   id:
     | '__root__'
     | '/'
     | '/enregistrer'
     | '/voix'
+    | '/f/$slug'
     | '/voix/activite'
     | '/voix/famille'
     | '/voix/inviter'
@@ -177,18 +329,35 @@ export interface FileRouteTypes {
     | '/voix/tableau'
     | '/voix/voix'
     | '/voix/'
+    | '/f/$slug/enregistrer'
+    | '/f/$slug/voix'
+    | '/f/$slug/'
     | '/api/public/audio/$file'
     | '/api/public/family-photo/$file'
     | '/api/public/image/$file'
+    | '/f/$slug/voix/activite'
+    | '/f/$slug/voix/famille'
+    | '/f/$slug/voix/inviter'
+    | '/f/$slug/voix/mots'
+    | '/f/$slug/voix/tableau'
+    | '/f/$slug/voix/voix'
+    | '/f/$slug/voix/'
+    | '/api/public/f/$slug/audio/$file'
+    | '/api/public/f/$slug/family-photo/$file'
+    | '/api/public/f/$slug/image/$file'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   EnregistrerRoute: typeof EnregistrerRoute
   VoixRoute: typeof VoixRouteWithChildren
+  FSlugRoute: typeof FSlugRouteWithChildren
   ApiPublicAudioFileRoute: typeof ApiPublicAudioFileRoute
   ApiPublicFamilyPhotoFileRoute: typeof ApiPublicFamilyPhotoFileRoute
   ApiPublicImageFileRoute: typeof ApiPublicImageFileRoute
+  ApiPublicFSlugAudioFileRoute: typeof ApiPublicFSlugAudioFileRoute
+  ApiPublicFSlugFamilyPhotoFileRoute: typeof ApiPublicFSlugFamilyPhotoFileRoute
+  ApiPublicFSlugImageFileRoute: typeof ApiPublicFSlugImageFileRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -212,6 +381,13 @@ declare module '@tanstack/react-router' {
       path: '/voix'
       fullPath: '/voix'
       preLoaderRoute: typeof VoixRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/f/$slug': {
+      id: '/f/$slug'
+      path: '/f/$slug'
+      fullPath: '/f/$slug'
+      preLoaderRoute: typeof FSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/voix/': {
@@ -263,6 +439,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VoixVoixRouteImport
       parentRoute: typeof VoixRoute
     }
+    '/f/$slug/': {
+      id: '/f/$slug/'
+      path: '/'
+      fullPath: '/f/$slug/'
+      preLoaderRoute: typeof FSlugIndexRouteImport
+      parentRoute: typeof FSlugRoute
+    }
+    '/f/$slug/enregistrer': {
+      id: '/f/$slug/enregistrer'
+      path: '/enregistrer'
+      fullPath: '/f/$slug/enregistrer'
+      preLoaderRoute: typeof FSlugEnregistrerRouteImport
+      parentRoute: typeof FSlugRoute
+    }
+    '/f/$slug/voix': {
+      id: '/f/$slug/voix'
+      path: '/voix'
+      fullPath: '/f/$slug/voix'
+      preLoaderRoute: typeof FSlugVoixRouteImport
+      parentRoute: typeof FSlugRoute
+    }
     '/api/public/audio/$file': {
       id: '/api/public/audio/$file'
       path: '/api/public/audio/$file'
@@ -282,6 +479,76 @@ declare module '@tanstack/react-router' {
       path: '/api/public/image/$file'
       fullPath: '/api/public/image/$file'
       preLoaderRoute: typeof ApiPublicImageFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/f/$slug/voix/': {
+      id: '/f/$slug/voix/'
+      path: '/'
+      fullPath: '/f/$slug/voix/'
+      preLoaderRoute: typeof FSlugVoixIndexRouteImport
+      parentRoute: typeof FSlugVoixRoute
+    }
+    '/f/$slug/voix/activite': {
+      id: '/f/$slug/voix/activite'
+      path: '/activite'
+      fullPath: '/f/$slug/voix/activite'
+      preLoaderRoute: typeof FSlugVoixActiviteRouteImport
+      parentRoute: typeof FSlugVoixRoute
+    }
+    '/f/$slug/voix/famille': {
+      id: '/f/$slug/voix/famille'
+      path: '/famille'
+      fullPath: '/f/$slug/voix/famille'
+      preLoaderRoute: typeof FSlugVoixFamilleRouteImport
+      parentRoute: typeof FSlugVoixRoute
+    }
+    '/f/$slug/voix/inviter': {
+      id: '/f/$slug/voix/inviter'
+      path: '/inviter'
+      fullPath: '/f/$slug/voix/inviter'
+      preLoaderRoute: typeof FSlugVoixInviterRouteImport
+      parentRoute: typeof FSlugVoixRoute
+    }
+    '/f/$slug/voix/mots': {
+      id: '/f/$slug/voix/mots'
+      path: '/mots'
+      fullPath: '/f/$slug/voix/mots'
+      preLoaderRoute: typeof FSlugVoixMotsRouteImport
+      parentRoute: typeof FSlugVoixRoute
+    }
+    '/f/$slug/voix/tableau': {
+      id: '/f/$slug/voix/tableau'
+      path: '/tableau'
+      fullPath: '/f/$slug/voix/tableau'
+      preLoaderRoute: typeof FSlugVoixTableauRouteImport
+      parentRoute: typeof FSlugVoixRoute
+    }
+    '/f/$slug/voix/voix': {
+      id: '/f/$slug/voix/voix'
+      path: '/voix'
+      fullPath: '/f/$slug/voix/voix'
+      preLoaderRoute: typeof FSlugVoixVoixRouteImport
+      parentRoute: typeof FSlugVoixRoute
+    }
+    '/api/public/f/$slug/audio/$file': {
+      id: '/api/public/f/$slug/audio/$file'
+      path: '/api/public/f/$slug/audio/$file'
+      fullPath: '/api/public/f/$slug/audio/$file'
+      preLoaderRoute: typeof ApiPublicFSlugAudioFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/f/$slug/family-photo/$file': {
+      id: '/api/public/f/$slug/family-photo/$file'
+      path: '/api/public/f/$slug/family-photo/$file'
+      fullPath: '/api/public/f/$slug/family-photo/$file'
+      preLoaderRoute: typeof ApiPublicFSlugFamilyPhotoFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/f/$slug/image/$file': {
+      id: '/api/public/f/$slug/image/$file'
+      path: '/api/public/f/$slug/image/$file'
+      fullPath: '/api/public/f/$slug/image/$file'
+      preLoaderRoute: typeof ApiPublicFSlugImageFileRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -309,13 +576,55 @@ const VoixRouteChildren: VoixRouteChildren = {
 
 const VoixRouteWithChildren = VoixRoute._addFileChildren(VoixRouteChildren)
 
+interface FSlugVoixRouteChildren {
+  FSlugVoixActiviteRoute: typeof FSlugVoixActiviteRoute
+  FSlugVoixFamilleRoute: typeof FSlugVoixFamilleRoute
+  FSlugVoixInviterRoute: typeof FSlugVoixInviterRoute
+  FSlugVoixMotsRoute: typeof FSlugVoixMotsRoute
+  FSlugVoixTableauRoute: typeof FSlugVoixTableauRoute
+  FSlugVoixVoixRoute: typeof FSlugVoixVoixRoute
+  FSlugVoixIndexRoute: typeof FSlugVoixIndexRoute
+}
+
+const FSlugVoixRouteChildren: FSlugVoixRouteChildren = {
+  FSlugVoixActiviteRoute: FSlugVoixActiviteRoute,
+  FSlugVoixFamilleRoute: FSlugVoixFamilleRoute,
+  FSlugVoixInviterRoute: FSlugVoixInviterRoute,
+  FSlugVoixMotsRoute: FSlugVoixMotsRoute,
+  FSlugVoixTableauRoute: FSlugVoixTableauRoute,
+  FSlugVoixVoixRoute: FSlugVoixVoixRoute,
+  FSlugVoixIndexRoute: FSlugVoixIndexRoute,
+}
+
+const FSlugVoixRouteWithChildren = FSlugVoixRoute._addFileChildren(
+  FSlugVoixRouteChildren,
+)
+
+interface FSlugRouteChildren {
+  FSlugEnregistrerRoute: typeof FSlugEnregistrerRoute
+  FSlugVoixRoute: typeof FSlugVoixRouteWithChildren
+  FSlugIndexRoute: typeof FSlugIndexRoute
+}
+
+const FSlugRouteChildren: FSlugRouteChildren = {
+  FSlugEnregistrerRoute: FSlugEnregistrerRoute,
+  FSlugVoixRoute: FSlugVoixRouteWithChildren,
+  FSlugIndexRoute: FSlugIndexRoute,
+}
+
+const FSlugRouteWithChildren = FSlugRoute._addFileChildren(FSlugRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   EnregistrerRoute: EnregistrerRoute,
   VoixRoute: VoixRouteWithChildren,
+  FSlugRoute: FSlugRouteWithChildren,
   ApiPublicAudioFileRoute: ApiPublicAudioFileRoute,
   ApiPublicFamilyPhotoFileRoute: ApiPublicFamilyPhotoFileRoute,
   ApiPublicImageFileRoute: ApiPublicImageFileRoute,
+  ApiPublicFSlugAudioFileRoute: ApiPublicFSlugAudioFileRoute,
+  ApiPublicFSlugFamilyPhotoFileRoute: ApiPublicFSlugFamilyPhotoFileRoute,
+  ApiPublicFSlugImageFileRoute: ApiPublicFSlugImageFileRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

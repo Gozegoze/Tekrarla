@@ -1,5 +1,4 @@
 import { editImage, GatewayError } from "@lovable.dev/ai-gateway";
-import { CATEGORIES } from "@/data/words";
 import refAnne from "@/assets/cards/anne.webp?inline";
 import refDede from "@/assets/cards/dede.webp?inline";
 import refBebek from "@/assets/cards/bebek.webp?inline";
@@ -17,9 +16,10 @@ import {
   type CustomCard,
   type NewCard,
 } from "./custom-cards";
-import { isRecordingCode } from "./recordings.server";
+import { contentFor } from "./content";
+import { familyByCode, familyBySlug, familyFiles, type Family } from "./families.server";
+import { ADDED_WORDS_PER_FAMILY } from "./family-space";
 
-const BUCKET = "card-images";
 const COLUMNS = "id, category_id, kind, tr, fr, sound, emoji, image_path, created_at, hidden";
 
 // Existing illustrations given to the image model as the style to follow, by kind of subject.
@@ -38,32 +38,43 @@ function dataUrlToBlob(dataUrl: string): Blob {
 }
 
 /** Every added word, hidden ones included. Words are not secret, so anyone may ask. */
-export async function listCustomCardRows(): Promise<CustomCard[]> {
+export async function listCustomCardRows(slug?: string): Promise<CustomCard[]> {
+  const family = await familyBySlug(slug);
+  if (!family) return [];
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
     .from("custom_cards")
     .select(COLUMNS)
+    .eq("family_id", family.id)
     .order("created_at", { ascending: true })
     .limit(2000);
   if (error) throw new Error("list failed");
   return data;
 }
 
-export async function isCustomCardId(cardId: string): Promise<boolean> {
+export async function isCustomCardId(family: Family, cardId: string): Promise<boolean> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin.from("custom_cards").select("id").eq("id", cardId).limit(1);
+  const { data } = await supabaseAdmin
+    .from("custom_cards")
+    .select("id")
+    .eq("family_id", family.id)
+    .eq("id", cardId)
+    .limit(1);
   return (data?.length ?? 0) > 0;
 }
 
-type Result<T = object> = ({ ok: true } & T) | { ok: false; reason: "code" | "invalid" | "server" };
+type Result<T = object> =
+  | ({ ok: true } & T)
+  | { ok: false; reason: "code" | "invalid" | "server" | "full" };
 
 export async function createCustomCards(input: {
   code: string;
   categoryId: string;
   cards: NewCard[];
 }): Promise<Result<{ cards: CustomCard[] }>> {
-  if (!(await isRecordingCode(input.code))) return { ok: false, reason: "code" };
-  const category = categoriesForAdding(CATEGORIES).find((c) => c.id === input.categoryId);
+  const family = await familyByCode(input.code);
+  if (!family) return { ok: false, reason: "code" };
+  const category = categoriesForAdding(contentFor(family.learnLang)).find((c) => c.id === input.categoryId);
   const rows = input.cards
     .map((card) => ({
       tr: cleanText(card.tr),
@@ -75,11 +86,21 @@ export async function createCustomCards(input: {
   if (!category || rows.length === 0) return { ok: false, reason: "invalid" };
   const start = Date.now();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  // A family's list of added words has a ceiling, so no space grows without bound.
+  const existing = await supabaseAdmin
+    .from("custom_cards")
+    .select("id", { count: "exact", head: true })
+    .eq("family_id", family.id);
+  if (existing.error) return { ok: false, reason: "server" };
+  if ((existing.count ?? 0) + rows.length > ADDED_WORDS_PER_FAMILY) {
+    return { ok: false, reason: "full" };
+  }
   const { data, error } = await supabaseAdmin
     .from("custom_cards")
     .insert(
       rows.map((card, i) => ({
         ...card,
+        family_id: family.id,
         id: newCardId(category.id, crypto.randomUUID()),
         category_id: category.id,
         kind: kindFor(category),
@@ -100,7 +121,8 @@ export async function editCustomCard(input: {
   sound: string;
   emoji: string;
 }): Promise<Result> {
-  if (!(await isRecordingCode(input.code))) return { ok: false, reason: "code" };
+  const family = await familyByCode(input.code);
+  if (!family) return { ok: false, reason: "code" };
   const tr = cleanText(input.tr);
   if (!tr) return { ok: false, reason: "invalid" };
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -112,6 +134,7 @@ export async function editCustomCard(input: {
       sound: cleanText(input.sound),
       emoji: input.emoji.trim().slice(0, 16),
     })
+    .eq("family_id", family.id)
     .eq("id", input.id);
   return error ? { ok: false, reason: "server" } : { ok: true };
 }
@@ -122,17 +145,30 @@ export async function hideCustomCard(input: {
   id: string;
   hidden: boolean;
 }): Promise<Result> {
-  if (!(await isRecordingCode(input.code))) return { ok: false, reason: "code" };
+  const family = await familyByCode(input.code);
+  if (!family) return { ok: false, reason: "code" };
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { error } = await supabaseAdmin
     .from("custom_cards")
     .update({ hidden: input.hidden })
+    .eq("family_id", family.id)
     .eq("id", input.id);
   return error ? { ok: false, reason: "server" } : { ok: true };
 }
 
-function imagePrompt(card: Pick<CustomCard, "tr" | "fr" | "category_id">): string {
-  const subject = card.fr ? `${card.fr} (in Turkish: "${card.tr}")` : `"${card.tr}" (Turkish)`;
+function imagePrompt(
+  card: Pick<CustomCard, "tr" | "fr" | "category_id">,
+  learnLang: Family["learnLang"],
+): string {
+  // The French text is the clearer one for the model: it is the helper of a family that
+  // learns Turkish, and the learned word of a family that learns French.
+  const french = learnLang === "fr" ? card.tr : card.fr;
+  const turkish = learnLang === "fr" ? card.fr : card.tr;
+  const subject = french
+    ? turkish
+      ? `${french} (in Turkish: "${turkish}")`
+      : `"${french}" (French)`
+    : `"${turkish}" (Turkish)`;
   const framing =
     card.category_id === "aile"
       ? "A friendly head-and-shoulders portrait, framed like the reference portraits."
@@ -151,11 +187,13 @@ export async function makeCardImage(input: {
   code: string;
   id: string;
 }): Promise<Result<{ imagePath: string }> | { ok: false; reason: "image" }> {
-  if (!(await isRecordingCode(input.code))) return { ok: false, reason: "code" };
+  const family = await familyByCode(input.code);
+  if (!family) return { ok: false, reason: "code" };
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const found = await supabaseAdmin
     .from("custom_cards")
     .select(COLUMNS)
+    .eq("family_id", family.id)
     .eq("id", input.id)
     .maybeSingle();
   if (found.error) return { ok: false, reason: "server" };
@@ -168,7 +206,7 @@ export async function makeCardImage(input: {
     const result = await editImage({
       model: "openai/gpt-image-2.5-sunburst",
       image: references.map(dataUrlToBlob),
-      prompt: imagePrompt(card),
+      prompt: imagePrompt(card, family.learnLang),
       background: "transparent",
       output_format: "webp",
       output_compression: 85,
@@ -190,25 +228,18 @@ export async function makeCardImage(input: {
   const bytes = new Uint8Array(text.length);
   for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
   const imagePath = `${card.id}-${Date.now().toString(36)}.webp`;
-  const upload = await supabaseAdmin.storage
-    .from(BUCKET)
-    .upload(imagePath, bytes, { contentType: "image/webp" });
+  const files = await familyFiles(family, "card-images");
+  const upload = await files.upload(imagePath, bytes, "image/webp");
   if (upload.error) return { ok: false, reason: "server" };
   const saved = await supabaseAdmin
     .from("custom_cards")
     .update({ image_path: imagePath })
+    .eq("family_id", family.id)
     .eq("id", card.id);
   if (saved.error) {
-    await supabaseAdmin.storage.from(BUCKET).remove([imagePath]);
+    await files.remove([imagePath]);
     return { ok: false, reason: "server" };
   }
-  if (card.image_path) await supabaseAdmin.storage.from(BUCKET).remove([card.image_path]);
+  if (card.image_path) await files.remove([card.image_path]);
   return { ok: true, imagePath };
-}
-
-export async function readCardImage(file: string): Promise<ArrayBuffer | null> {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin.storage.from(BUCKET).download(file);
-  if (error || !data) return null;
-  return data.arrayBuffer();
 }

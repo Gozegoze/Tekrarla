@@ -1,4 +1,5 @@
 // Pure rules for recorded voices. Browser and server calls live elsewhere.
+import { appPath, fileBase } from "./family-space";
 
 /** Pause between the two plays of a recording with "Dire 2 fois", in milliseconds. */
 export const RECORDING_REPEAT_PAUSE_MS = 1500;
@@ -69,8 +70,8 @@ export function pickVoice<T extends Pick<RecordingRow, "recorder_name">>(
 }
 
 /** Address of a stored recording, served by the app itself. */
-export function recordingUrl(filePath: string): string {
-  return `/api/public/audio/${encodeURIComponent(filePath)}`;
+export function recordingUrl(filePath: string, slug = ""): string {
+  return `${fileBase(slug)}/audio/${encodeURIComponent(filePath)}`;
 }
 
 export const RECORDING_FILE_PATTERN = /^[a-z0-9-]{1,120}\.(wav|webm|m4a|ogg|mp3|audio)$/;
@@ -162,8 +163,8 @@ export function takeState(take: {
 }
 
 /** The secret link sent to the person who records. */
-export function recordingLink(origin: string, code: string): string {
-  return `${origin}/enregistrer?code=${encodeURIComponent(code)}`;
+export function recordingLink(origin: string, code: string, slug = ""): string {
+  return `${origin}${appPath(slug, "/enregistrer")}?code=${encodeURIComponent(code)}`;
 }
 
 /**

@@ -6,12 +6,16 @@ import type { useRecordings } from "@/hooks/use-recordings";
 import type { useSettings } from "@/hooks/use-settings";
 import type { RecordCard } from "@/lib/cards";
 import type { CustomCard } from "@/lib/custom-cards";
+import type { FamilySpace } from "@/lib/family-space";
 import type { Lang, Text } from "@/lib/i18n";
 
 /** Everything the tabs of the parent space share. It only exists once the code is accepted. */
 export type ParentSpaceValue = {
   t: Text;
   lang: Lang;
+  /** The family this space belongs to, and the language its child learns. */
+  space: FamilySpace;
+  /** What every server call is sent: the secret code, marked with its family. */
   code: string;
   /** Forgets the code on this device: the code screen comes back. */
   forgetCode: () => void;

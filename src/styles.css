@@ -251,25 +251,33 @@
   --tone: var(--tone-cumle);
 }
 
-[data-frame="acc"] {
+/* The French game (frames.fr.ts) uses the same seven colours, in the same order. */
+[data-frame="acc"],
+[data-frame="veux"] {
   --frame: var(--frame-acc);
 }
-[data-frame="bak"] {
+[data-frame="bak"],
+[data-frame="regarde"] {
   --frame: var(--frame-bak);
 }
-[data-frame="gidelim"] {
+[data-frame="gidelim"],
+[data-frame="va"] {
   --frame: var(--frame-gidelim);
 }
-[data-frame="kedi"] {
+[data-frame="kedi"],
+[data-frame="chat"] {
   --frame: var(--frame-kedi);
 }
-[data-frame="geldik"] {
+[data-frame="geldik"],
+[data-frame="revient"] {
   --frame: var(--frame-geldik);
 }
-[data-frame="oynayalim"] {
+[data-frame="oynayalim"],
+[data-frame="joue"] {
   --frame: var(--frame-oynayalim);
 }
-[data-frame="benim"] {
+[data-frame="benim"],
+[data-frame="cest"] {
   --frame: var(--frame-benim);
 }
 
@@ -855,6 +863,21 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+/* "The same app for my child": a quiet card, never louder than the start button. */
+.recorder-create {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.75rem 1rem 0.4rem;
+  border: 2px solid color-mix(in oklab, var(--ink) 16%, transparent);
+  border-radius: 20px;
+  background: color-mix(in oklab, var(--paper) 60%, transparent);
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
 .recorder-arrow {
   display: grid;
   width: 2.75rem;
@@ -1066,6 +1089,47 @@
 }
 .voices-pill:disabled {
   opacity: 0.55;
+}
+/* Add a sound: the save button looks switched off until nothing is missing. */
+.sound-save:disabled {
+  background: var(--press);
+  color: var(--ink-2);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.sound-missing {
+  margin-top: 0.4rem;
+  color: var(--record);
+  font-size: 1.05rem;
+  font-weight: 800;
+  text-align: center;
+}
+/* The card this sound goes to, once chosen. */
+.picked-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 3px solid var(--ok);
+  border-radius: 20px;
+  background: color-mix(in oklab, var(--ok) 12%, var(--paper));
+}
+.picked-check {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 9999px;
+  background: var(--ok);
+  color: #ffffff;
+}
+/* Still to choose: the place to act stands out. */
+.picker-missing {
+  padding: 0.6rem 0.75rem 0.75rem;
+  border: 3px dashed var(--sun-press);
+  border-radius: 20px;
+  background: color-mix(in oklab, var(--sun) 22%, var(--paper));
 }
 .voices-fail {
   color: var(--record);

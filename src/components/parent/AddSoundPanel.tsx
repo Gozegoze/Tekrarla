@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { FileAudio, Play } from "lucide-react";
+import { Check, FileAudio, Play } from "lucide-react";
+import { CardArt } from "@/components/tekrarla/CardArt";
 import { decodeAudioFile } from "@/hooks/audio-file";
 import {
   IMPORT_RATE,
@@ -14,7 +15,7 @@ import {
   waveformPeaks,
   type Span,
 } from "@/lib/audio-import";
-import { matchCards } from "@/lib/cards";
+import { matchCards, type CardArtData } from "@/lib/cards";
 import { visibleFamily } from "@/lib/family";
 import type { Text } from "@/lib/i18n";
 import { uploadRecording, uploadRecordingAsText } from "@/lib/recordings.functions";
@@ -29,6 +30,7 @@ type Option = {
   id: string;
   title: string;
   fr: string;
+  art: CardArtData;
   /** For a family card: the only person whose voice it plays. */
   owner?: string;
 };
@@ -40,7 +42,10 @@ type PickerProps = {
   onChange: (id: string) => void;
 };
 
-/** Search field over every card; once chosen, the card and a "Changer" button. */
+/**
+ * Search field over every card. Once chosen: the card with its picture and a check, and
+ * "Changer de carte". Nothing chosen yet: the field stands out and says what to do.
+ */
 function CardPicker({ t, options, value, onChange }: PickerProps) {
   const [query, setQuery] = useState("");
   const chosen = options.find((option) => option.id === value);
@@ -48,24 +53,33 @@ function CardPicker({ t, options, value, onChange }: PickerProps) {
 
   if (chosen) {
     return (
-      <p className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-        <span className="min-w-0">
-          <span lang="tr" className="block text-xl leading-tight font-extrabold">
-            {chosen.title}
+      <div data-testid="picked-card">
+        <p className="picked-card">
+          <span className="voices-thumb">
+            <CardArt art={chosen.art} />
           </span>
-          <span className="block text-sm font-medium opacity-75">
-            {chosen.fr}
-            {chosen.owner !== undefined ? ` · ${t.familyTag}` : ""}
+          <span className="min-w-0">
+            <span lang="tr" className="block text-xl leading-tight font-extrabold">
+              {chosen.title}
+            </span>
+            <span className="block text-sm font-medium opacity-75">
+              {chosen.fr}
+              {chosen.owner !== undefined ? ` · ${t.familyTag}` : ""}
+            </span>
           </span>
-        </span>
-        <button type="button" className="voices-pill" onClick={() => onChange("")}>
+          <span className="picked-check" role="img" aria-label={t.cardChosen}>
+            <Check aria-hidden="true" className="size-5" strokeWidth={3.5} />
+          </span>
+        </p>
+        <button type="button" className="voices-pill mt-2" onClick={() => onChange("")}>
           {t.changeCard}
         </button>
-      </p>
+      </div>
     );
   }
   return (
-    <div>
+    <div className="picker-missing" data-testid="card-missing">
+      <p className="mb-2 text-lg font-extrabold">{t.pickCardForSound}</p>
       <input
         type="search"
         value={query}
@@ -208,19 +222,34 @@ export function AddSoundPanel() {
 
   const options = useMemo<Option[]>(
     () => [
-      ...visibleFamily(family.cards).map((card) => ({
-        id: card.id,
-        title: card.display_name,
-        fr: card.relation_fr,
-        owner: card.recorder_name,
-      })),
-      ...cards.map((card) => ({ id: card.id, title: card.title, fr: card.fr })),
+      ...visibleFamily(family.cards).map((card) => {
+        const url = card.photo_path ? family.photos[card.photo_path] : undefined;
+        return {
+          id: card.id,
+          title: card.display_name,
+          fr: card.relation_fr,
+          art: { emoji: "🙂", photo: true, ...(url ? { imageUrl: url } : {}) },
+          owner: card.recorder_name,
+        };
+      }),
+      ...cards.map((card) => ({ id: card.id, title: card.title, fr: card.fr, art: card.art })),
     ],
-    [family.cards, cards],
+    [family.cards, family.photos, cards],
   );
-  const ownCard = who
-    ? options.find((option) => option.owner !== undefined && sameName(option.owner, who))
-    : undefined;
+  /** The family card that plays this person's voice, if they have one. */
+  const ownCardOf = (name: string) =>
+    name
+      ? options.find((option) => option.owner !== undefined && sameName(option.owner, name))
+      : undefined;
+  /** Choosing who speaks chooses their family card too; it can still be changed. */
+  const choosePerson = (next: string, typedName: string) => {
+    setPerson(next);
+    setNewName(typedName);
+    const clean = cleanName(typedName);
+    const name =
+      next === NEW_PERSON ? (people.find((known) => sameName(known, clean)) ?? clean) : next;
+    setCardId(ownCardOf(name)?.id ?? "");
+  };
   const peaks = useMemo(() => (samples ? waveformPeaks(samples, BARS) : []), [samples]);
 
   const taken = (id: string) =>
@@ -241,7 +270,6 @@ export function AddSoundPanel() {
     if (!file) return;
     setDone("");
     setSamples(null);
-    setCardId("");
     if (file.size > MAX_IMPORT_BYTES) return setProblem(t.fileTooBig);
     setProblem("");
     setBusy("decoding");
@@ -274,8 +302,18 @@ export function AddSoundPanel() {
   const seconds = (part: Span) => (part.end - part.start) / IMPORT_RATE;
   const toSave: Clip[] = split ? clips.filter((clip) => clip.cardId) : [{ ...span, cardId }];
   const tooLong = toSave.some((clip) => seconds(clip) > MAX_CLIP_SECONDS);
-  const ready =
-    !!samples && !!who && toSave.length > 0 && toSave.every((clip) => clip.cardId) && !tooLong;
+  const withoutCard = split ? clips.filter((clip) => !clip.cardId).length : 0;
+  /** The one thing still to do before saving, in the order of the screen; "" when ready. */
+  const missing = !who
+    ? t.missingPerson
+    : !samples
+      ? t.missingFile
+      : !toSave.some((clip) => clip.cardId)
+        ? t.missingCard
+        : tooLong
+          ? t.missingTooLong(MAX_CLIP_SECONDS)
+          : "";
+  const ready = missing === "";
 
   /** Same path as a recording made on the recording page: as a file, or as text if that fails. */
   const sendOne = async (clip: Clip): Promise<"sent" | "code" | "failed"> => {
@@ -336,7 +374,7 @@ export function AddSoundPanel() {
       if (split) setClips((all) => all.map((c) => (failed.includes(c) ? c : { ...c, cardId: "" })));
     } else {
       setSamples(null);
-      setCardId("");
+      setCardId(ownCardOf(who)?.id ?? "");
       setClips([]);
       setSplit(false);
       // The person now exists in the list.
@@ -357,7 +395,11 @@ export function AddSoundPanel() {
 
       <label className="voices-field mt-3">
         {t.soundPerson}
-        <select value={person} onChange={(e) => setPerson(e.target.value)} className="voices-input">
+        <select
+          value={person}
+          onChange={(e) => choosePerson(e.target.value, "")}
+          className="voices-input"
+        >
           <option value="">{t.choosePerson}</option>
           {people.map((name) => (
             <option key={name} value={name}>
@@ -372,7 +414,7 @@ export function AddSoundPanel() {
           {t.newPersonName}
           <input
             value={newName}
-            onChange={(e) => setNewName(e.target.value)}
+            onChange={(e) => choosePerson(NEW_PERSON, e.target.value)}
             maxLength={40}
             autoComplete="off"
             className="voices-input"
@@ -477,33 +519,34 @@ export function AddSoundPanel() {
                 </button>
                 <span className="text-base font-bold">{t.seconds(seconds(span))}</span>
               </p>
-              <h3 className="mt-4 mb-1 text-lg font-extrabold">{t.soundCard}</h3>
-              {ownCard && !cardId ? (
-                <button
-                  type="button"
-                  className="voices-pill mb-2"
-                  onClick={() => setCardId(ownCard.id)}
-                >
-                  {t.theirFamilyCard} · <span lang="tr">{ownCard.title}</span>
-                </button>
-              ) : null}
-              <CardPicker t={t} options={options} value={cardId} onChange={setCardId} />
-              {cardNote(cardId) ? (
-                <p className="mt-1 text-sm font-bold">{cardNote(cardId)}</p>
-              ) : null}
             </>
           )}
-
-          {tooLong ? <p className="voices-fail mt-2 text-lg">{t.tooLong}</p> : null}
-          <button
-            type="button"
-            className="big-button big-button-accent mt-4 w-full"
-            disabled={!ready || busy !== ""}
-            onClick={() => void save()}
-          >
-            {t.saveSound(toSave.length)}
-          </button>
         </div>
+      ) : null}
+
+      {samples && split ? null : (
+        <>
+          <h3 className="mt-4 mb-1 text-lg font-extrabold">{t.soundCard}</h3>
+          <CardPicker t={t} options={options} value={cardId} onChange={setCardId} />
+          {cardNote(cardId) ? <p className="mt-1 text-sm font-bold">{cardNote(cardId)}</p> : null}
+        </>
+      )}
+
+      <button
+        type="button"
+        className="big-button big-button-accent sound-save mt-4 w-full"
+        disabled={!ready || busy !== ""}
+        onClick={() => void save()}
+      >
+        {t.saveSound(Math.max(toSave.length, 1))}
+      </button>
+      <p className="sound-missing" data-testid="sound-missing">
+        {missing}
+      </p>
+      {samples && withoutCard > 0 ? (
+        <p className="mt-1 text-center text-base font-bold" data-testid="clips-without-card">
+          {t.clipsWithoutCard(withoutCard)}
+        </p>
       ) : null}
     </section>
   );

@@ -17,12 +17,14 @@ import {
   saveFamilyCard,
   setFamilyCardHidden,
 } from "@/lib/family.functions";
+import type { FamilySpace } from "@/lib/family-space";
 import type { Text } from "@/lib/i18n";
 import { sameName } from "@/lib/recordings";
 
 type Props = {
   t: Text;
   code: string;
+  space: FamilySpace;
   /** Everyone who already recorded something. */
   names: string[];
   family: ReturnType<typeof useFamily>;
@@ -61,7 +63,10 @@ function canvasBlob(canvas: HTMLCanvasElement, type: string): Promise<Blob | nul
 }
 
 /** Parent screen: real family members, their photo, and the sentence they record themselves. */
-export function FamilyPanel({ t, code, names, family, onBadCode }: Props) {
+export function FamilyPanel({ t, code, space, names, family, onBadCode }: Props) {
+  // The sentence proposed for a person, in the language the child learns.
+  const intro = (displayName: string) =>
+    defaultIntro(displayName, family.childName, space.learnLang);
   const save = useServerFn(saveFamilyCard);
   const setHidden = useServerFn(setFamilyCardHidden);
   const reorder = useServerFn(reorderFamilyCards);
@@ -172,7 +177,7 @@ export function FamilyPanel({ t, code, names, family, onBadCode }: Props) {
           ...(form.id ? { id: form.id } : {}),
           displayName,
           relationFr: form.relationFr,
-          introTr: form.introTr.trim() || defaultIntro(displayName),
+          introTr: form.introTr.trim() || intro(displayName),
           recorderName: form.recorderName,
           ...(photo ? { photo } : {}),
         },
@@ -223,14 +228,14 @@ export function FamilyPanel({ t, code, names, family, onBadCode }: Props) {
       displayName: card.display_name,
       relationFr: card.relation_fr,
       recorderName: card.recorder_name,
-      introTr: introSentence(card),
+      introTr: introSentence(card, family.childName, space.learnLang),
       introTouched: true,
     });
     formRef.current?.scrollIntoView({ block: "start" });
   };
 
   const listen = async (filePath: string) => {
-    const url = await playableRecording(filePath);
+    const url = await playableRecording(filePath, space.slug);
     if (!url) return setNote(t.cannotPlay);
     const audio = (audioRef.current ??= new Audio());
     audio.src = url;
@@ -302,11 +307,11 @@ export function FamilyPanel({ t, code, names, family, onBadCode }: Props) {
               setForm((prev) => ({
                 ...prev,
                 displayName,
-                introTr: prev.introTouched ? prev.introTr : displayName.trim() ? defaultIntro(displayName) : "",
+                introTr: prev.introTouched ? prev.introTr : displayName.trim() ? intro(displayName) : "",
               }));
             }}
             lang="tr"
-            placeholder="Ayşe abla"
+            placeholder={space.learnLang === "fr" ? "Mamie" : "Ayşe abla"}
             maxLength={80}
             autoComplete="off"
             className="voices-input"
@@ -362,7 +367,7 @@ export function FamilyPanel({ t, code, names, family, onBadCode }: Props) {
               setForm((prev) => ({ ...prev, introTr: e.target.value, introTouched: true }))
             }
             lang="tr"
-            placeholder={defaultIntro("Ayşe abla")}
+            placeholder={intro(space.learnLang === "fr" ? "Mamie" : "Ayşe abla")}
             maxLength={80}
             autoComplete="off"
             className="voices-input"
@@ -420,7 +425,7 @@ export function FamilyPanel({ t, code, names, family, onBadCode }: Props) {
                       .join(" · ")}
                   </span>
                   <span lang="tr" className="block text-sm font-medium">
-                    {introSentence(card)}
+                    {introSentence(card, family.childName, space.learnLang)}
                   </span>
                   <span className="block text-sm font-bold">
                     {voice ? t.ownVoice : t.noOwnVoice}

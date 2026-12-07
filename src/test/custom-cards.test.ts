@@ -96,17 +96,17 @@ describe("new words for a returning contributor", () => {
 describe("family messages", () => {
   const link = "https://x.test/enregistrer?code=abc";
   it("lists the new words and the link", () => {
-    expect(familyMessage({ words: ["uçak", "kuzu"], link })).toBe(
-      `Merhaba! 🌟 Elif'nın uygulamasına 2 yeni kelime ekledim: uçak, kuzu. Vaktiniz olursa birkaç tanesini kaydedebilir misiniz? Hepsini kaydetmek zorunda değilsiniz, birkaç kelime bile çok güzel olur 🙏\n${link}\nÇok teşekkürler ❤️`,
+    expect(familyMessage({ words: ["uçak", "kuzu"], link, child: "Ayla", lang: "tr" })).toBe(
+      `Merhaba! 🌟 Ayla'nın uygulamasına 2 yeni kelime ekledim: uçak, kuzu. Vaktiniz olursa birkaç tanesini kaydedebilir misiniz? Hepsini kaydetmek zorunda değilsiniz, birkaç kelime bile çok güzel olur 🙏\n${link}\nÇok teşekkürler ❤️`,
     );
   });
   it("names at most 5 words, then 've diğerleri'", () => {
-    const text = familyMessage({ words: ["a", "b", "c", "d", "e", "f", "g"], link });
+    const text = familyMessage({ words: ["a", "b", "c", "d", "e", "f", "g"], link, child: "Ayla", lang: "tr" });
     expect(text).toContain("7 yeni kelime ekledim: a, b, c, d, e ve diğerleri.");
   });
   it("prepares a personal reminder", () => {
-    expect(nudgeMessage({ name: "Ayşe", count: 3, link })).toBe(
-      `Merhaba Ayşe! Elif için 3 yeni kelime var, kaydetmek istersen link burada: ${link} Çok teşekkürler ❤️`,
+    expect(nudgeMessage({ name: "Ayşe", count: 3, link, child: "Ayla", lang: "tr" })).toBe(
+      `Merhaba Ayşe! Ayla için 3 yeni kelime var, kaydetmek istersen link burada: ${link} Çok teşekkürler ❤️`,
     );
   });
   it("opens WhatsApp with the message", () => {
@@ -178,5 +178,31 @@ describe("activity", () => {
       country: "TR",
     });
     expect(visits[0]).toMatchObject({ names: [], sent: 0, failed: 0 });
+  });
+});
+
+describe("a message about a single new word", () => {
+  const link = "https://example.test/enregistrer?code=abc";
+  const NB = "\u00a0";
+
+  it("asks to record it, not a few of them", () => {
+    const tr = familyMessage({ words: ["uçak"], link, child: "Ayla", lang: "tr" });
+    expect(tr).toContain("1 yeni kelime ekledim: uçak. Vaktiniz olursa kaydedebilir misiniz? Hepsini");
+    expect(tr).not.toContain("birkaç tanesini");
+    const fr = familyMessage({ words: ["l'avion"], link, child: "Elif", lang: "fr" });
+    expect(fr).toContain(`pourriez-vous l'enregistrer${NB}? Pas besoin`);
+    expect(fr).not.toContain("quelques-uns");
+    expect(familyMessage({ words: ["a", "b"], link, child: "Elif", lang: "fr" })).toContain(
+      "pourriez-vous en enregistrer quelques-uns",
+    );
+  });
+
+  it("says l'enregistrer to one person in French", () => {
+    expect(nudgeMessage({ name: "Léa", count: 1, link, child: "Elif", lang: "fr" })).toBe(
+      `Bonjour Léa${NB}! Il y a 1 nouveau mot pour Elif, si tu veux l'enregistrer, le lien est ici${NB}: ${link} Merci beaucoup ❤️`,
+    );
+    expect(nudgeMessage({ name: "Léa", count: 2, link, child: "Elif", lang: "fr" })).toContain(
+      "si tu veux les enregistrer",
+    );
   });
 });

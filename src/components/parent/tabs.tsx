@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { AppLink } from "@/components/AppLink";
 import { ChevronRight, Copy, FileAudio, Send, SquarePlus, UserPlus } from "lucide-react";
 import { ActivityPanel } from "@/components/recorder/ActivityPanel";
 import { AddWordsPanel } from "@/components/recorder/AddWordsPanel";
@@ -83,34 +83,34 @@ export function DashboardTab() {
           {t.shortcuts}
         </h2>
         <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-          <Link to="/voix/mots" className="parent-shortcut">
+          <AppLink page="mots" className="parent-shortcut">
             <span className="icon-square" data-hue="green">
               <SquarePlus aria-hidden="true" className="size-6" />
             </span>
             {t.shortcutWords}
             <ChevronRight aria-hidden="true" className="size-5 opacity-50" />
-          </Link>
-          <Link to="/voix/famille" className="parent-shortcut">
+          </AppLink>
+          <AppLink page="famille" className="parent-shortcut">
             <span className="icon-square" data-hue="coral">
               <UserPlus aria-hidden="true" className="size-6" />
             </span>
             {t.shortcutFamily}
             <ChevronRight aria-hidden="true" className="size-5 opacity-50" />
-          </Link>
-          <Link to="/voix/inviter" className="parent-shortcut">
+          </AppLink>
+          <AppLink page="inviter" className="parent-shortcut">
             <span className="icon-square" data-hue="purple">
               <Send aria-hidden="true" className="size-6" />
             </span>
             {t.shortcutInvite}
             <ChevronRight aria-hidden="true" className="size-5 opacity-50" />
-          </Link>
-          <Link to="/voix/voix" hash="ajouter-son" className="parent-shortcut">
+          </AppLink>
+          <AppLink page="voix-tab" hash="ajouter-son" className="parent-shortcut">
             <span className="icon-square" data-hue="blue">
               <FileAudio aria-hidden="true" className="size-6" />
             </span>
             {t.shortcutSound}
             <ChevronRight aria-hidden="true" className="size-5 opacity-50" />
-          </Link>
+          </AppLink>
         </div>
       </section>
 
@@ -130,9 +130,9 @@ export function DashboardTab() {
         ) : (
           <p className="mt-2 text-lg font-bold">{waiting ?? t.statNoActivity}</p>
         )}
-        <Link to="/voix/activite" className="voices-pill mt-3">
+        <AppLink page="activite" className="voices-pill mt-3">
           {t.seeActivity}
-        </Link>
+        </AppLink>
       </section>
 
       <section className="voices-panel mt-3" aria-labelledby="settings-title">
@@ -178,12 +178,13 @@ export function DashboardTab() {
 
 /** "Mots": add, edit, hide words and redraw their picture. */
 export function WordsTab() {
-  const { t, lang, code, cardsState, forgetCode } = useParentSpace();
+  const { t, lang, code, space, cardsState, forgetCode } = useParentSpace();
   return (
     <div className="parent-tab">
       <AddWordsPanel
         t={t}
         lang={lang}
+        space={space}
         code={code}
         custom={cardsState.custom}
         reload={cardsState.reload}
@@ -195,10 +196,17 @@ export function WordsTab() {
 
 /** "Famille": the family cards. */
 export function FamilyTab() {
-  const { t, code, people, family, forgetCode } = useParentSpace();
+  const { t, code, space, people, family, forgetCode } = useParentSpace();
   return (
     <div className="parent-tab">
-      <FamilyPanel t={t} code={code} names={people} family={family} onBadCode={forgetCode} />
+      <FamilyPanel
+        t={t}
+        code={code}
+        space={space}
+        names={people}
+        family={family}
+        onBadCode={forgetCode}
+      />
     </div>
   );
 }
@@ -211,11 +219,14 @@ export function ActivityTab() {
 
 /** "Inviter": the recording link and the ready WhatsApp messages. */
 export function InviteTab() {
-  const { t, link, since, setSince, person, setPerson, fresh, missingFor } = useParentSpace();
+  const { t, link, since, setSince, person, setPerson, fresh, missingFor, space, family } =
+    useParentSpace();
+  // The message is for the people who record: it is in the language the child learns.
+  const about = { link, child: family.childName, lang: space.learnLang };
   const [copied, setCopied] = useState<"no" | "yes" | "manual">("no");
   const message = person
-    ? nudgeMessage({ name: person, count: missingFor(person), link })
-    : familyMessage({ words: fresh.map((card) => card.tr), link });
+    ? nudgeMessage({ ...about, name: person, count: missingFor(person) })
+    : familyMessage({ ...about, words: fresh.map((card) => card.tr) });
 
   const copy = async () => {
     try {

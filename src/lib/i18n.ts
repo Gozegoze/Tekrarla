@@ -1,5 +1,7 @@
 // Parent interface labels in French (default) and Turkish. Card words are never translated,
 // and the recording page has its own Turkish-only text.
+import { frenchTexts } from "./punctuation";
+
 export type Lang = "fr" | "tr";
 export const LANGS: readonly Lang[] = ["fr", "tr"];
 
@@ -196,7 +198,6 @@ const fr = {
   trimEnd: "Fin de l'extrait",
   playClip: "Écouter l'extrait",
   seconds: (s: number) => `${s.toFixed(1).replace(".", ",")} s`,
-  tooLong: "L'extrait est trop long : gardez moins de 60 secondes.",
   splitWords: "Découper en plusieurs mots",
   splitHelp:
     "Le fichier est coupé à chaque silence. Choisissez une carte pour chaque extrait à garder.",
@@ -205,8 +206,17 @@ const fr = {
   soundCard: "Pour quelle carte ?",
   searchCard: "Chercher une carte",
   noCardFound: "Aucune carte trouvée.",
-  changeCard: "Changer",
-  theirFamilyCard: "Sa carte famille",
+  changeCard: "Changer de carte",
+  cardChosen: "Carte choisie",
+  pickCardForSound: "Choisissez la carte de ce son",
+  missingPerson: "Choisissez qui parle",
+  missingFile: "Choisissez un fichier",
+  missingCard: "Choisissez une carte",
+  missingTooLong: (seconds: number) => `Le son est trop long (maximum ${seconds} s)`,
+  clipsWithoutCard: (n: number) =>
+    n === 1
+      ? "1 extrait n'a pas encore de carte : il ne sera pas enregistré."
+      : `${n} extraits n'ont pas encore de carte : ils ne seront pas enregistrés.`,
   familyTag: "famille",
   otherOwner: (name: string) => `Cette carte famille ne joue que la voix de ${name}.`,
   replacesTake: "Ce son remplacera son enregistrement actuel pour cette carte.",
@@ -219,6 +229,7 @@ const fr = {
       ? "1 son n'a pas pu être envoyé. Réessayez dans un instant."
       : `${n} sons n'ont pas pu être envoyés. Réessayez dans un instant.`,
   addedByParent: "ajouté par le parent",
+  wordsFull: "La liste est pleine : 200 mots ajoutés au maximum.",
 };
 
 const tr: typeof fr = {
@@ -403,7 +414,6 @@ const tr: typeof fr = {
   trimEnd: "Parçanın sonu",
   playClip: "Parçayı dinle",
   seconds: (s) => `${s.toFixed(1).replace(".", ",")} sn`,
-  tooLong: "Parça çok uzun: 60 saniyeden kısa tutun.",
   splitWords: "Birkaç kelimeye böl",
   splitHelp: "Dosya her sessizlikte bölünür. Saklamak istediğiniz her parça için bir kart seçin.",
   noClips: "Bu dosyada ayrı kelime bulunamadı.",
@@ -411,8 +421,14 @@ const tr: typeof fr = {
   soundCard: "Hangi kart için?",
   searchCard: "Kart ara",
   noCardFound: "Kart bulunamadı.",
-  changeCard: "Değiştir",
-  theirFamilyCard: "Kendi aile kartı",
+  changeCard: "Kartı değiştir",
+  cardChosen: "Seçilen kart",
+  pickCardForSound: "Bu sesin kartını seçin",
+  missingPerson: "Kimin konuştuğunu seçin",
+  missingFile: "Bir dosya seçin",
+  missingCard: "Bir kart seçin",
+  missingTooLong: (seconds) => `Ses çok uzun (en fazla ${seconds} sn)`,
+  clipsWithoutCard: (n) => `${n} parçanın henüz kartı yok: kaydedilmeyecek.`,
   familyTag: "aile",
   otherOwner: (name) => `Bu aile kartı yalnızca ${name} sesini çalar.`,
   replacesTake: "Bu ses, bu karttaki mevcut kaydının yerine geçecek.",
@@ -422,10 +438,51 @@ const tr: typeof fr = {
     n === 1 ? `${name} için ses eklendi.` : `${name} için ${n} ses eklendi.`,
   soundFailed: (n) => `${n} ses gönderilemedi. Biraz sonra tekrar deneyin.`,
   addedByParent: "ebeveyn ekledi",
+  wordsFull: "Liste dolu: en fazla 200 kelime eklenebilir.",
 };
 
 export type Text = typeof fr;
-export const TEXT: Record<Lang, Text> = { fr, tr };
+// French labels get their non-breaking space before "!", "?", ":" and ";" here, once.
+export const TEXT: Record<Lang, Text> = { fr: frenchTexts(fr), tr };
+
+// For a family whose child learns French, the labels that name a language are the other way
+// round: the word field is French, its translation Turkish. (Review: src/data/texts-review.md)
+const learnFrench: Record<Lang, Partial<Text>> = {
+  fr: {
+    noVoice:
+      "Aucune voix française trouvée : la prononciation sera fausse. Sur iPhone : Réglages, Accessibilité, Contenu énoncé, Voix, Français. Sur Android : paramètres de synthèse vocale, langue française.",
+    turkish: "Mot en français",
+    french: "Traduction en turc",
+    bulkHelp: "Une ligne par mot : français | turc, et si besoin | son",
+    skipped: (n: number) =>
+      n === 1
+        ? "1 ligne ignorée : il faut « français | turc »."
+        : `${n} lignes ignorées : il faut « français | turc ».`,
+    missingWord: "Écrivez le mot en français et sa traduction.",
+    relation: "Lien de parenté (en turc)",
+    introLabel: "Phrase à dire (en français)",
+  },
+  tr: {
+    noVoice:
+      "Fransızca ses bulunamadı: telaffuz yanlış olacak. iPhone'da: Ayarlar, Erişilebilirlik, Sesli İçerik, Sesler, Fransızca. Android'de: metin okuma ayarları, Fransızca dili.",
+    turkish: "Fransızca kelime",
+    french: "Türkçe çevirisi",
+    bulkHelp: "Her satıra bir kelime: fransızca | türkçe, gerekirse | ses",
+    skipped: (n: number) => `${n} satır atlandı: "fransızca | türkçe" şeklinde olmalı.`,
+    missingWord: "Fransızca kelimeyi ve çevirisini yazın.",
+    relation: "Yakınlık (Türkçe)",
+    introLabel: "Söyleyeceği cümle (Fransızca)",
+  },
+};
+const TEXT_LEARN_FR: Record<Lang, Text> = {
+  fr: frenchTexts({ ...fr, ...learnFrench.fr }),
+  tr: { ...tr, ...learnFrench.tr },
+};
+
+/** The parent labels in the interface language, worded for the language the child learns. */
+export function textFor(lang: Lang, learnLang: "tr" | "fr"): Text {
+  return learnLang === "fr" ? TEXT_LEARN_FR[lang] : TEXT[lang];
+}
 
 /** The greeting of the home screen speaks to the child: Turkish whatever the interface language. */
 export const GREETING = {

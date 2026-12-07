@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { listRecordings } from "@/lib/recordings.functions";
+import { useFamilySpace } from "./use-family-space";
 import { contributorNames, voicesByCard, type RecordingRow } from "@/lib/recordings";
 
 export type RecordingsStatus = "loading" | "ready" | "error";
@@ -10,16 +11,17 @@ export function useRecordings() {
   const [rows, setRows] = useState<RecordingRow[]>([]);
   const [status, setStatus] = useState<RecordingsStatus>("loading");
 
+  const { slug } = useFamilySpace();
   const list = useServerFn(listRecordings);
 
   const reload = useCallback(async () => {
     try {
-      setRows(await list());
+      setRows(await list(slug ? { data: { family: slug } } : undefined));
       setStatus("ready");
     } catch {
       setStatus("error");
     }
-  }, [list]);
+  }, [list, slug]);
 
   useEffect(() => {
     void reload();

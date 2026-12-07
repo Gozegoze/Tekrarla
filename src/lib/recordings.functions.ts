@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
+import { familyByCode } from "./families.server";
 import {
-  isRecordingCode,
   listRecordingRows,
   removeRecording,
   reportUploadError,
@@ -10,20 +10,22 @@ import {
 } from "./recordings.server";
 
 const codeSchema = z.string().trim().min(1).max(200);
+/** The slug of a family's address; absent for the first family. */
+const slugSchema = z.string().regex(/^[a-z0-9]{10}$/);
 const cardIdSchema = z
   .string()
   .regex(/^[a-z0-9-]+$/)
   .max(100);
 
 /** Which cards have a recorded voice, and whose. Needed to play them, so anyone may ask. */
-export const listRecordings = createServerFn({ method: "GET" }).handler(async () =>
-  listRecordingRows(),
-);
+export const listRecordings = createServerFn({ method: "GET" })
+  .inputValidator((d) => z.object({ family: slugSchema.optional() }).optional().parse(d))
+  .handler(async ({ data }) => listRecordingRows(data?.family));
 
 /** Tells whether the secret code of a recording link is the right one. */
 export const checkRecordingCode = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ code: codeSchema }).parse(d))
-  .handler(async ({ data }) => ({ ok: await isRecordingCode(data.code) }));
+  .handler(async ({ data }) => ({ ok: (await familyByCode(data.code)) !== null }));
 
 const nameSchema = z.string().max(60);
 // A phone may name its audio type in any way, or not at all: the server decides what it is.

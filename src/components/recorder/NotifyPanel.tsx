@@ -3,7 +3,11 @@ import { Copy, Send } from "lucide-react";
 import type { Text } from "@/lib/i18n";
 import { whatsappUrl } from "@/lib/family-message";
 
-export const LAST_NOTIFY_KEY = "tekrarla:last-notify";
+import { useFamilySpace } from "@/hooks/use-family-space";
+import { storageKey } from "@/lib/family-space";
+
+/** Where a family's "last time the family was told" is kept on this device. */
+export const lastNotifyKey = (slug: string) => storageKey(slug, "last-notify");
 
 type Props = {
   t: Text;
@@ -27,6 +31,7 @@ function toDateInput(iso: string): string {
 
 /** Parent screen: a ready Turkish WhatsApp message about the words added since a date. */
 export function NotifyPanel({ t, since, onSince, count, message, person, onEveryone }: Props) {
+  const { slug, learnLang } = useFamilySpace();
   const [text, setText] = useState(message);
   const [copied, setCopied] = useState(false);
   // The prepared message replaces what was typed whenever the words, date or person change.
@@ -38,7 +43,7 @@ export function NotifyPanel({ t, since, onSince, count, message, person, onEvery
   // The next visit counts from now. This visit keeps its date, so the message stays on screen.
   const used = () => {
     try {
-      window.localStorage.setItem(LAST_NOTIFY_KEY, new Date().toISOString());
+      window.localStorage.setItem(lastNotifyKey(slug), new Date().toISOString());
     } catch {
       // fine without storage
     }
@@ -84,7 +89,7 @@ export function NotifyPanel({ t, since, onSince, count, message, person, onEvery
           <label className="voices-field mt-3">
             {person ? t.messageFor(person) : t.messageLabel}
             <textarea
-              lang="tr"
+              lang={learnLang}
               value={text}
               onChange={(e) => setText(e.target.value)}
               rows={7}

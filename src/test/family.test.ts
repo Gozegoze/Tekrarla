@@ -28,11 +28,11 @@ const card = (over: Partial<FamilyCard>): FamilyCard => ({
 });
 
 describe("family cards", () => {
-  it("ask the person to say 'Merhaba Elif, ben <name>!' unless another sentence is written", () => {
-    expect(introSentence(card({}))).toBe("Merhaba Elif, ben Ayşe abla!");
-    expect(defaultIntro("Nene")).toBe("Merhaba Elif, ben Nene!");
-    expect(introSentence(card({ intro_tr: "Selam Elif, ben {display_name}!" }))).toBe(
-      "Selam Elif, ben Ayşe abla!",
+  it("ask the person to say 'Merhaba Ayla, ben <name>!' unless another sentence is written", () => {
+    expect(introSentence(card({}), "Ayla", "tr")).toBe("Merhaba Ayla, ben Ayşe abla!");
+    expect(defaultIntro("Nene", "Ayla", "tr")).toBe("Merhaba Ayla, ben Nene!");
+    expect(introSentence(card({ intro_tr: "Selam Ayla, ben {display_name}!" }), "Ayla", "tr")).toBe(
+      "Selam Ayla, ben Ayşe abla!",
     );
   });
 
@@ -73,11 +73,11 @@ describe("family cards", () => {
 
   it("give a contributor their own card to record, matched by name, and nobody else's", () => {
     const cards = [card({}), card({ id: "fam-2", display_name: "Nene", recorder_name: "Nene" })];
-    const own = ownRecordCards(cards, " AYŞE", {});
+    const own = ownRecordCards(cards, " AYŞE", {}, "Ayla", "tr");
     expect(own).toHaveLength(1);
     expect(own[0]).toMatchObject({
       id: "fam-11111111",
-      prompt: "Merhaba Elif, ben Ayşe abla!",
+      prompt: "Merhaba Ayla, ben Ayşe abla!",
       own: true,
     });
     expect(ownRecordCards(cards, "Zeynep", {})).toEqual([]);

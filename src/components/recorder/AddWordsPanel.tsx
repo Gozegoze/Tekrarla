@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { EyeOff, Eye, Pencil, RefreshCw } from "lucide-react";
-import { CATEGORIES } from "@/data/words";
 import { CardArt } from "@/components/tekrarla/CardArt";
 import {
   cardImageUrl,
@@ -17,11 +16,14 @@ import {
   setCustomCardHidden,
   updateCustomCard,
 } from "@/lib/custom-cards.functions";
+import { contentFor } from "@/lib/content";
+import type { FamilySpace } from "@/lib/family-space";
 import type { Lang, Text } from "@/lib/i18n";
 
 type Props = {
   t: Text;
   lang: Lang;
+  space: FamilySpace;
   code: string;
   custom: CustomCard[];
   reload: () => Promise<void>;
@@ -32,13 +34,15 @@ type Props = {
 const EMPTY: NewCard = { tr: "", fr: "", sound: "", emoji: "" };
 
 /** Parent screen: add words without code, redraw their picture, edit or hide them. */
-export function AddWordsPanel({ t, lang, code, custom, reload, onBadCode }: Props) {
+export function AddWordsPanel({ t, lang, space, code, custom, reload, onBadCode }: Props) {
+  const french = space.learnLang === "fr";
+  const categories = useMemo(() => contentFor(space.learnLang), [space.learnLang]);
   const add = useServerFn(addCustomCards);
   const draw = useServerFn(generateCardImage);
   const update = useServerFn(updateCustomCard);
   const setHidden = useServerFn(setCustomCardHidden);
 
-  const options = useMemo(() => categoriesForAdding(CATEGORIES), []);
+  const options = useMemo(() => categoriesForAdding(categories), [categories]);
   const [categoryId, setCategoryId] = useState(options[0]?.id ?? "");
   const [form, setForm] = useState<NewCard>(EMPTY);
   const [bulk, setBulk] = useState("");
@@ -60,7 +64,7 @@ export function AddWordsPanel({ t, lang, code, custom, reload, onBadCode }: Prop
 
   const failedCall = (reason: string) => {
     if (reason === "code") onBadCode();
-    setNote(t.actionFailed);
+    setNote(reason === "full" ? t.wordsFull : t.actionFailed);
   };
 
   const drawOne = async (id: string) => {
@@ -171,9 +175,9 @@ export function AddWordsPanel({ t, lang, code, custom, reload, onBadCode }: Prop
       </label>
 
       <form onSubmit={addOne} className="mt-3 grid gap-3 sm:grid-cols-2">
-        {field("tr", t.turkish, "tr")}
-        {field("fr", t.french, "fr")}
-        {field("sound", t.sound, "tr", "miyav miyav")}
+        {field("tr", t.turkish, space.learnLang)}
+        {field("fr", t.french, french ? "tr" : "fr")}
+        {field("sound", t.sound, space.learnLang, french ? "miaou miaou" : "miyav miyav")}
         {field("emoji", t.emoji, undefined, category?.emoji)}
         <button
           type="submit"
@@ -191,7 +195,9 @@ export function AddWordsPanel({ t, lang, code, custom, reload, onBadCode }: Prop
           <textarea
             value={bulk}
             onChange={(e) => setBulk(e.target.value)}
-            placeholder={"uçak | avion\nkuzu | agneau | mee mee"}
+            placeholder={
+              french ? "avion | uçak\nagneau | kuzu | bêê bêê" : "uçak | avion\nkuzu | agneau | mee mee"
+            }
             rows={4}
             className="voices-input voices-textarea"
           />
@@ -209,7 +215,7 @@ export function AddWordsPanel({ t, lang, code, custom, reload, onBadCode }: Prop
       {custom.length === 0 ? <p className="mt-1 text-lg font-medium">{t.noWords}</p> : null}
       <ul className="mt-2 divide-y divide-ink/15">
         {[...custom].reverse().map((card) => {
-          const cat = CATEGORIES.find((c) => c.id === card.category_id);
+          const cat = categories.find((c) => c.id === card.category_id);
           const isEditing = editing?.id === card.id;
           return (
             <li key={card.id} className="py-3" data-tone={card.category_id}>
@@ -218,7 +224,7 @@ export function AddWordsPanel({ t, lang, code, custom, reload, onBadCode }: Prop
                   <CardArt
                     art={{
                       emoji: card.emoji || cat?.emoji || "⭐",
-                      ...(card.image_path ? { imageUrl: cardImageUrl(card.image_path) } : {}),
+                      ...(card.image_path ? { imageUrl: cardImageUrl(card.image_path, space.slug) } : {}),
                     }}
                   />
                 </span>

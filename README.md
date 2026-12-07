@@ -19,7 +19,7 @@ Children of bilingual families often understand the heritage language but stop s
 - Tap anywhere on a card to hear it. Animals say their name then their sound ("Kedi. Miyav miyav!").
 - A random mode with one giant card at a time, and a child lock that hides every control.
 - **Cümle oyunu**, a sentence game for Turkish case endings: the sentence stays the same and only the noun changes, with the ending highlighted in colour (`Bu elma`**`yı`**` istiyorum`, `Kedi`**`ye`**` bak`, `Kedi yatak`**`ta`**). Seven frames cover the accusative, dative, locative, ablative, instrumental and possessive.
-- **Family cards**: real photos of relatives, each playing that person's own voice ("Merhaba Elif, ben Ayşe abla!").
+- **Family cards**: real photos of relatives, each playing that person's own voice ("Merhaba Ayla, ben Ayşe abla!").
 
 **For the family (the contributors)**
 - A recording page entirely in Turkish, designed for relatives who are not comfortable with technology: one card at a time, one giant red button, automatic playback, then "Güzel ✓ Kaydet" or "Tekrar".
@@ -37,6 +37,11 @@ Children of bilingual families often understand the heritage language but stop s
 
 ![Recording flow](docs/recorder-flow.jpg)
 
+**The other way round: "Répète !"**
+- A relative who records Turkish for the child can, with one button, create the same app for their own child, who learns French instead. Same cards and illustrations; the French word is shown with its article ("le chat", "la pomme"), French animal sounds, a French voice, a recording page in French for French-speaking relatives, and the interface in Turkish for the parent.
+- A French grammar game, **Jeu des petits mots**, replaces the Turkish case endings: the sentence stays the same and only the small word in front of the noun changes (`Je veux `**`la`**` pomme`, `On va `**`au`**` parc`, `Le chat est `**`dans le`**` lit`, `C'est `**`ma`**` balle !`).
+- Each family is a separate space: its own code, contributors, recordings, photos, added words and activity. No family can see another family's data.
+
 ## Product decisions
 
 | Decision | Why |
@@ -47,14 +52,16 @@ Children of bilingual families often understand the heritage language but stop s
 | Endings come from data, never from code | Turkish vowel harmony and consonant softening (kitap, kitabı) have exceptions; a native speaker validates every form. |
 | Photos and names are private by design | Family cards are only served to devices that hold the family token. |
 | Content grows without code | The parent adds words from the app; the contributors are told what is new. |
+| One app, several families, two directions | Family members help each other: the Turkish side records for the child in France, the French side records back for the children in Turkey. Data is scoped per family on the server, never in the browser. |
 
 ## Architecture
 
 - **Front end**: React, TanStack Start (file routes and server functions), Tailwind CSS, shadcn/ui, Vite. Mobile first, works from 360 px.
+- **Multi-family**: every table carries a `family_id`; one server helper adds it to every query, and a test fails the build if a server file queries family data without it. The first family kept its addresses, links and data through an additive, two-phase migration (counts and checksums compared before and after).
 - **Back end**: Supabase (Postgres and private storage buckets) through server functions only. Browsers have no direct database access: every table is closed by row level security and all reads and writes go through the server, which checks the secret code.
 - **Audio**: recorded with `MediaRecorder`, converted to mono WAV in the browser so it plays on every phone (iPhones cannot play Ogg/Opus), served by a dedicated route that supports range requests for iOS.
 - **Reliability**: each take is first stored on the phone (IndexedDB), and only leaves the queue when the server confirms it. Every send has a time limit and a fallback transport.
-- **Tests**: Vitest, 60 tests on the pure rules (speech settings, which voice plays, card ordering, endings, upload rules, privacy of family cards, parent space navigation, audio import).
+- **Tests**: Vitest, 93 tests on the pure rules (speech settings, which voice plays, card ordering, endings, upload rules, privacy of family cards, parent space navigation, audio import, French and Turkish punctuation, cross-family isolation).
 
 ```
 src/

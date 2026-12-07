@@ -1,0 +1,9 @@
+# src/lib: families, content and texts
+
+- A family is a row of `families`; the first one has id `default`, slug "", the `RECORDING_CODE` secret as its code, flat file names and the routes without `/f/`. Never change its token formula, device keys or file paths (`src/lib/family-space.ts`, tested). Why: its links, devices and files must keep working.
+- Other families live under `/f/<slug>` and `/api/public/f/<slug>/`; their credentials are `f:<slug>:<secret>`, device keys and queue come from `storageKey`/`queueName`, files from `storagePath`. Why: one phone can serve two families without mixing them.
+- Every server function resolves its family with `familyByCode`/`familyByToken`/`familyBySlug` (`families.server.ts`), then every query names `family_id`; storage is touched only through `familyFiles` there (`src/test/families.test.ts` enforces both). Why: families must never see each other.
+- `purgeFamily` refuses `default`; family creation is closed on the published site until `family_creation_open()` says so, with the caps of `family-space.ts`. Why: the owner pays for every family.
+- What a family sees comes from `contentFor(learnLang)` (`src/lib/content.ts`): `words.ts` for Turkish, `words.fr.ts` and `frames.fr.ts` (owner's French, keyed by the same card ids, never computed) for French. In card data `tr` is the learned text and `fr` the helper text. Why: one set of screens for both.
+- Punctuation rules are in `src/lib/punctuation.ts`: French texts go through `frenchPunctuation`/`frenchTexts` (non-breaking space before ! ? : ;), applied to sentences and never to a link or a code; Turkish has no space before ! ?. `src/test/punctuation.test.ts` covers every French text. Why: the sign must never wrap alone.
+- Texts written by the agent for the French app are listed in `src/data/texts-review.md`, generated from the code; regenerate it when one changes. Why: the owner reviews them there.
