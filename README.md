@@ -75,6 +75,32 @@ src/
 drizzle/migrations/      database schema history
 ```
 
+## Decisions that mattered
+
+**Validate the need with the cheapest possible version.** The first version was a single HTML page with speech synthesis, built in an hour. The child pressed the sound button and repeated the word on her own. Only then did the project become an application.
+
+**A familiar voice beats a better robot.** Turkish speech synthesis on Android sounded flat even with the right voice installed. Rather than paying for a premium synthetic voice, the app asks the family to record, because a toddler listens to her grandmother differently than to a stranger.
+
+**Grammar lives in data, checked by a native speaker.** Turkish case endings follow vowel harmony and soften consonants (kitap, kitabı; köpek, köpeğe), with exceptions. Generating them in code would have produced plausible mistakes. Every ending is written by hand, and the game keeps one sentence and changes only the noun, so the child hears the rule without being taught it.
+
+**Design for the oldest contributor, not the average one.** The recording page has one action per screen and no French. The video tutorial was cut from a real screen recording rather than a mockup, so that what the aunts see on their phone matches the video exactly.
+
+**When a contributor loses work, the tool adapts, not the person.** The first relative to record lost about fifteen minutes of takes. Asking her to start again was out of the question. Besides fixing the upload path, the parent can now import a WhatsApp voice note under a relative's name, so someone who cannot or will not use the app can still contribute.
+
+**A user who cannot find the next step is a bug.** Two features were invisible in practice: the parent tools sat at the bottom of a long page, and the save button looked active while no card was selected. Both were found by watching a real use, not by reading the code. The parent tools moved to a dedicated space with tabs; the relative's own card is now preselected and the button says what is missing.
+
+**Some failures are not in the app.** On one tablet the microphone permission never appeared. The cause was Android refusing to show a permission prompt while another app draws over the screen (here, a floating stylus button). It is now part of what to tell contributors.
+
+**Mock up before spending build credits.** The new visual identity was drawn as a clickable mockup first and validated, then applied in a single pass. The ~170 existing illustrations were kept rather than regenerated in a 3D style: the colour and layout change carried most of the effect for a fraction of the cost.
+
+**Plan before touching shared data.** Turning a one-family app into a multi-family one was first requested as a plan only, then reviewed, then built in two phases: additive changes while the old version was still live, the breaking change only after publication. Row counts and checksums of every table and bucket were compared before and after.
+
+**Nobody should have to contribute to receive.** The first version let relatives create their own app only from the recording page. A direct creation link replaced that path: offering the same tool to the family should not come with a request to work for it.
+
+**The reverse direction is not a translation.** For French, the difficulty is the small word in front of the noun, not the ending. So French words are always shown with their article ("la pomme"), and the French game is about le/la/l', au/à la, du/de la and mon/ma/mes. Each language also keeps its own punctuation: a non-breaking space before ! and ? in French, none in Turkish.
+
+**Anonymisation is tested like code.** This public repository is produced by a private script that removes secrets and real names, then fails if anything personal is left. The first pseudonym for the child broke a test: the Turkish possessive ending computed from the real name became wrong once the name changed. The pseudonym was chosen again so the grammar still holds.
+
 ## A real incident, and what changed
 
 On the first day, a relative recorded for about fifteen minutes. Her screen said "Kaydedildi!" (saved) after every word, and none of it reached the server.
