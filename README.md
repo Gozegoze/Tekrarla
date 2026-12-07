@@ -85,7 +85,7 @@ drizzle/migrations/      database schema history
 
 **Design for the oldest contributor, not the average one.** The recording page has one action per screen and no French. The video tutorial was cut from a real screen recording rather than a mockup, so that what the aunts see on their phone matches the video exactly.
 
-**When a contributor loses work, the tool adapts, not the person.** The first relative to record lost about fifteen minutes of takes. Asking her to start again was out of the question. Besides fixing the upload path, the parent can now import a WhatsApp voice note under a relative's name, so someone who cannot or will not use the app can still contribute.
+**When a contributor loses work, the tool adapts, not the person.** The first relative to record lost about fifteen minutes of takes. Nobody asked her to start again; she chose to record the whole catalogue a second time, and every take arrived. The project should not depend on that kind of goodwill, so besides fixing the upload path, the parent can now import a WhatsApp voice note under a relative's name, and someone who cannot or will not use the app can still contribute.
 
 **A user who cannot find the next step is a bug.** Two features were invisible in practice: the parent tools sat at the bottom of a long page, and the save button looked active while no card was selected. Both were found by watching a real use, not by reading the code. The parent tools moved to a dedicated space with tabs; the relative's own card is now preselected and the button says what is missing.
 
@@ -105,7 +105,7 @@ drizzle/migrations/      database schema history
 
 On the first day, a relative recorded for about fifteen minutes. Her screen said "Kaydedildi!" (saved) after every word, and none of it reached the server.
 
-- **What happened**: the app showed "saved" as soon as the take was stored on the phone, not when the server had it. One upload from her phone never got an answer, and with no time limit it blocked every take behind it. When she closed the page, the queue was gone.
+- **What happened**: the app showed "saved" as soon as the take was stored on the phone, not when the server had it. One upload from her phone never got an answer, and with no time limit it blocked every take behind it. When she closed the page, the queue was gone. She later recorded everything again on her own.
 - **What changed**: green ticks only after the server confirms; a visible counter of takes still waiting, with a "send now" button; a time limit and a second transport for every send; nothing removed from the phone without confirmation; an explicit "Güzel ✓ Kaydet" button; and a server-side log of upload errors and visits, so problems can be diagnosed without the phone in hand.
 - **Lesson**: test the riskiest path (a different phone, a different network, a non-technical user) with one person and two words before inviting everyone.
 
